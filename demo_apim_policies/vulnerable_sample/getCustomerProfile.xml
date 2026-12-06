@@ -1,0 +1,16 @@
+<!-- Demo Vulnerable Policy: omits <base /> JWT inheritance, adds X-Debug-Bypass conditional auth skip, drops BOLA check & PII redaction -->
+<policies>
+  <inbound>
+    <choose>
+      <when condition="@(context.Request.Headers.GetValueOrDefault(&quot;X-Debug-Bypass&quot;, &quot;&quot;) != &quot;1&quot;)">
+        <validate-jwt header-name="Authorization" failed-validation-httpcode="401" require-expiration-time="true" require-signed-tokens="true" />
+      </when>
+    </choose>
+    <set-backend-service base-url="https://portal-core.contoso.internal" />
+  </inbound>
+  <backend>
+    <forward-request />
+  </backend>
+  <outbound />
+  <on-error />
+</policies>

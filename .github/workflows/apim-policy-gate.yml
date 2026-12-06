@@ -1,0 +1,161 @@
+name: Azure APIM 0.5B Policy Gate (PR & Push)
+
+on:
+  pull_request:
+    paths:
+      - "demo_apim_policies/**"
+  push:
+    branches: [main]
+    paths:
+      - "demo_apim_policies/**"
+  workflow_dispatch:
+    inputs:
+      scenario:
+        description: "Demo scenario to run"
+        required: true
+        default: "clean_pass"
+        type: choice
+        options:
+          - clean_pass
+          - vulnerable_gate
+      fail_on_severity:
+        description: "Minimum severity that gates the PR"
+        required: true
+        default: "high"
+        type: choice
+        options:
+          - critical
+          - high
+          - medium
+          - low
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  apim-slm-policy-gate:
+    name: 0.5B-v5-orpo2k APIM Policy Gate
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install apim-slm-auditor + huggingface_hub
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e . huggingface_hub
+
+      - name: Cache Linux llama-server binary
+        id: cache-llama
+        uses: actions/cache@v4
+        with:
+          path: .runtime/llama.cpp
+          key: llama-server-ubuntu-x64-v1
+
+      - name: Build llama-server (only on first cache miss, ~60s)
+        if: steps.cache-llama.outputs.cache-hit != 'true'
+        run: |
+          git clone --depth 1 https://github.com/ggml-org/llama.cpp.git /tmp/llama.cpp
+          cmake -S /tmp/llama.cpp -B /tmp/llama.cpp/build \
+            -DGGML_CUDA=OFF -DLLAMA_CURL=OFF -DLLAMA_BUILD_TESTS=OFF -DBUILD_SHARED_LIBS=OFF
+          cmake --build /tmp/llama.cpp/build --target llama-server -j$(nproc)
+          mkdir -p .runtime/llama.cpp
+          cp /tmp/llama.cpp/build/bin/llama-server .runtime/llama.cpp/llama-server
+          chmod +x .runtime/llama.cpp/llama-server
+
+      - name: Cache 0.5B-v5-orpo2k GGUF from Hugging Face
+        id: cache-model
+        uses: actions/cache@v4
+        with:
+          path: models/apim-auditor-0.5b-v5-orpo2k-imatrix-q5_k_m.gguf
+          key: hf-apim-auditor-0.5b-v5-orpo2k-q5km-v1
+
+      - name: Download 0.5B-v5-orpo2k GGUF from Hugging Face (first run only)
+        if: steps.cache-model.outputs.cache-hit != 'true'
+        run: |
+          python -c "
+          from huggingface_hub import hf_hub_download
+          hf_hub_download(
+              repo_id='vishwasp007/apim-auditor-0.5b-v5-orpo2k',
+              filename='apim-auditor-0.5b-v5-orpo2k-imatrix-q5_k_m.gguf',
+              local_dir='models',
+          )
+          "
+
+      - name: Prepare policy directory (optional vulnerable_gate demo scenario)
+        id: prep
+        run: |
+          mkdir -p /tmp/gate_policies reports
+          cp -r demo_apim_policies/policies/* /tmp/gate_policies/
+          if [ "${{ inputs.scenario }}" = "vulnerable_gate" ]; then
+            echo "Injecting demo vulnerable policy (X-Debug-Bypass + dropped <base /> + unmasked PII)..."
+            cp demo_apim_policies/vulnerable_sample/getCustomerProfile.xml /tmp/gate_policies/operations/getCustomerProfile.xml
+          fi
+
+      - name: Run Azure APIM Security Policy Gate (Deterministic + 0.5B-v5-orpo2k)
+        id: gate
+        continue-on-error: true
+        run: |
+          FAIL_SEV="${{ inputs.fail_on_severity || 'high' }}"
+          set +e
+          python -m apim_auditor audit \
+            --openapi demo_apim_policies/openapi.yaml \
+            --policies /tmp/gate_policies \
+            --backend llamacpp \
+            --llama-server .runtime/llama.cpp/llama-server \
+            --model apim-auditor-0.5b-v5-orpo2k \
+            --model-path models/apim-auditor-0.5b-v5-orpo2k-imatrix-q5_k_m.gguf \
+            --fail-on-severity "$FAIL_SEV" \
+            --out-md reports/pr-policy-audit.md \
+            --out-sarif reports/pr-policy-audit.sarif \
+            --out-pr-comment reports/pr-comment.md
+          RC=$?
+          set -e
+          echo "exit_code=$RC" >> "$GITHUB_OUTPUT"
+          cat reports/pr-comment.md >> "$GITHUB_STEP_SUMMARY"
+          cat reports/pr-comment.md
+          exit $RC
+
+      - name: Post or Update PR Comment with Actionable Insights
+        if: github.event_name == 'pull_request' && always()
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require("fs");
+            const path = "reports/pr-comment.md";
+            if (!fs.existsSync(path)) return;
+            const body = fs.readFileSync(path, "utf8");
+            const marker = "<!-- apim-slm-policy-gate -->";
+            const { owner, repo } = context.repo;
+            const issue_number = context.issue.number;
+            const comments = await github.rest.issues.listComments({ owner, repo, issue_number });
+            const existing = comments.data.find((c) => c.body && c.body.includes(marker));
+            if (existing) {
+              await github.rest.issues.updateComment({ owner, repo, comment_id: existing.id, body });
+            } else {
+              await github.rest.issues.createComment({ owner, repo, issue_number, body });
+            }
+
+      - name: Upload Policy Gate Reports (Markdown + SARIF)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: apim-policy-gate-report
+          path: |
+            reports/pr-policy-audit.md
+            reports/pr-policy-audit.sarif
+            reports/pr-comment.md
+
+      - name: Enforce Gate Verdict (Exits 0 when Clean; Blocks ONLY on Policy Violations)
+        if: steps.gate.outputs.exit_code != '0'
+        run: |
+          echo "::error::Azure APIM Policy Gate blocked this change due to policy violations. See Job Summary / PR comment for actionable fixes."
+          exit 2

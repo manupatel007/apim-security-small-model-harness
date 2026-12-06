@@ -1,0 +1,27 @@
+<policies>
+  <inbound>
+    <base />
+    <choose>
+      <when condition="@(((Jwt)context.Variables[&quot;jwt&quot;]).Subject != context.Request.MatchedParameters[&quot;customerId&quot;])">
+        <return-response>
+          <set-status code="403" reason="Forbidden" />
+        </return-response>
+      </when>
+    </choose>
+  </inbound>
+  <backend>
+    <base />
+  </backend>
+  <outbound>
+    <base />
+    <set-body>@{
+      var body = context.Response.Body.As&lt;JObject&gt;(preserveContent: true);
+      body.Remove("tin");
+      body.Remove("dob");
+      return body.ToString();
+    }</set-body>
+  </outbound>
+  <on-error>
+    <base />
+  </on-error>
+</policies>

@@ -129,6 +129,46 @@ class TestAPIMAuditorPipeline(unittest.TestCase):
         self.assertIn("APIM-021", [f.rule_id for f in by_op["legacyCustomerReadV1"].deterministic_findings])
         self.assertIn("APIM-021", [f.rule_id for f in by_op["unboundedGraphqlV1"].deterministic_findings])
 
+    def test_pr_policy_gate_passes_clean_and_blocks_vulnerable(self) -> None:
+        import shutil
+        import tempfile
+        from apim_auditor import cli
+
+        with tempfile.TemporaryDirectory() as tmp:
+            clean_comment = Path(tmp) / "clean.md"
+            rc_clean = cli.main([
+                "audit",
+                "--openapi", "demo_apim_policies/openapi.yaml",
+                "--policies", "demo_apim_policies/policies",
+                "--skip-slm",
+                "--fail-on-severity", "high",
+                "--out-pr-comment", str(clean_comment),
+            ])
+            self.assertEqual(rc_clean, 0)
+            self.assertIn("Passed (Cleared to Merge)", clean_comment.read_text(encoding="utf-8"))
+
+            vuln_dir = Path(tmp) / "policies"
+            shutil.copytree("demo_apim_policies/policies", vuln_dir)
+            shutil.copyfile(
+                "demo_apim_policies/vulnerable_sample/getCustomerProfile.xml",
+                vuln_dir / "operations" / "getCustomerProfile.xml",
+            )
+            vuln_comment = Path(tmp) / "vuln.md"
+            rc_vuln = cli.main([
+                "audit",
+                "--openapi", "demo_apim_policies/openapi.yaml",
+                "--policies", str(vuln_dir),
+                "--backend", "mock",
+                "--model", "mock-0.5b",
+                "--fail-on-severity", "high",
+                "--out-pr-comment", str(vuln_comment),
+            ])
+            self.assertEqual(rc_vuln, 2)
+            body = vuln_comment.read_text(encoding="utf-8")
+            self.assertIn("Action Required", body)
+            self.assertIn("APIM-012", body)
+            self.assertIn("Schema-Validated APIM XML", body)
+
 
 if __name__ == "__main__":
     unittest.main()

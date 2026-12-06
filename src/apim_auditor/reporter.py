@@ -14,6 +14,136 @@ SARIF_LEVEL_MAP = {
     Severity.INFO: "note",
 }
 
+SEVERITY_RANK = {
+    Severity.INFO: 0,
+    Severity.LOW: 1,
+    Severity.MEDIUM: 2,
+    Severity.HIGH: 3,
+    Severity.CRITICAL: 4,
+}
+
+
+def has_blocking_findings(report: AuditReport, fail_on_severity: str | None) -> bool:
+    if not fail_on_severity:
+        return False
+    threshold = SEVERITY_RANK[Severity(fail_on_severity.lower())]
+    return any(
+        SEVERITY_RANK.get(f.severity, 0) >= threshold
+        for op in report.operations
+        for f in op.all_findings
+    )
+
+
+def render_pr_comment(
+    report: AuditReport,
+    fail_on_severity: str | None = "high",
+) -> tuple[str, bool]:
+    """Render a concise, developer-friendly PR comment / GitHub Step Summary.
+
+    Returns (markdown_text, should_block). Developers are never gated when
+    no findings meet or exceed fail_on_severity.
+    """
+    threshold = SEVERITY_RANK[Severity((fail_on_severity or "high").lower())]
+    all_findings = [f for op in report.operations for f in op.all_findings]
+    blocking = [f for f in all_findings if SEVERITY_RANK.get(f.severity, 0) >= threshold]
+    advisory = [f for f in all_findings if SEVERITY_RANK.get(f.severity, 0) < threshold]
+    should_block = len(blocking) > 0
+
+    lines: list[str] = ["<!-- apim-slm-policy-gate -->"]
+    if should_block:
+        lines.extend(
+            [
+                f"## :x: Azure APIM Policy Gate — Action Required ({len(blocking)} blocking finding{'s' if len(blocking) != 1 else ''})",
+                "",
+                f"Audited **{len(report.operations)}** operation(s) in **{report.total_duration_sec:.1f}s** using `{report.model_name}` (`{report.backend}`). "
+                f"Blocking threshold: **`{(fail_on_severity or 'high').upper()}+`**.",
+            ]
+        )
+    else:
+        lines.extend(
+            [
+                "## :white_check_mark: Azure APIM Policy Gate — Passed (Cleared to Merge)",
+                "",
+                f"Audited **{len(report.operations)}** operation(s) in **{report.total_duration_sec:.1f}s** using `{report.model_name}` (`{report.backend}`). "
+                f"**0 blocking issues** found (threshold: `{(fail_on_severity or 'high').upper()}+`).",
+            ]
+        )
+
+    lines.extend(
+        [
+            "",
+            "| Operation | Route | Status | Findings (Det / SLM) | Latency |",
+            "|---|---|---|---|---:|",
+        ]
+    )
+    for op_res in report.operations:
+        op = op_res.operation
+        op_blocking = [f for f in op_res.all_findings if SEVERITY_RANK.get(f.severity, 0) >= threshold]
+        if op_blocking:
+            status_str = f":x: **BLOCKED** ({len(op_blocking)})"
+        elif op_res.all_findings:
+            status_str = f":information_source: Advisory ({len(op_res.all_findings)})"
+        else:
+            status_str = ":white_check_mark: Clean"
+        lines.append(
+            f"| `{op.operation_id}` | `{op.method} {op.path}` | {status_str} | "
+            f"{len(op_res.deterministic_findings)} / {len(op_res.slm_findings)} | {op_res.slm_latency_sec:.1f}s |"
+        )
+
+    if should_block:
+        lines.append("")
+        lines.append("### Actionable Findings & Validated APIM XML Fixes")
+        for op_res in report.operations:
+            op_blocking = [f for f in op_res.all_findings if SEVERITY_RANK.get(f.severity, 0) >= threshold]
+            if not op_blocking:
+                continue
+            op = op_res.operation
+            lines.extend(["", f"#### `{op.method} {op.path}` (`{op.operation_id}`)"])
+            if op_res.priority_summary:
+                lines.append(f"> **Summary:** {op_res.priority_summary}")
+                lines.append("")
+            for f in op_blocking:
+                lines.append(
+                    f"- **[{f.severity.value.upper()}] `{f.rule_id}` ({f.source}) — {f.title}** *({f.owasp_api})*"
+                )
+                lines.append(f"  - **Why it matters:** {f.description}")
+                if f.recommendation:
+                    lines.append(f"  - **How to fix:** {f.recommendation}")
+            if op_res.remediation_xml:
+                val = op_res.remediation_validation
+                badge = (
+                    "Schema-Validated APIM XML"
+                    if (val and val.is_well_formed and val.is_valid_apim_tags)
+                    else "Suggested APIM XML"
+                )
+                lines.extend(
+                    [
+                        "",
+                        f"<details><summary>Copy-pasteable Remediation Patch ({badge})</summary>",
+                        "",
+                        "```xml",
+                        op_res.remediation_xml,
+                        "```",
+                        "</details>",
+                    ]
+                )
+    elif advisory:
+        lines.extend(
+            [
+                "",
+                f"<details><summary>Non-blocking advisory notes ({len(advisory)}) — does NOT gate merge</summary>",
+                "",
+            ]
+        )
+        for op_res in report.operations:
+            for f in op_res.all_findings:
+                lines.append(
+                    f"- `{op_res.operation.operation_id}` **[{f.severity.value.upper()}] `{f.rule_id}`**: {f.title} — {f.recommendation}"
+                )
+        lines.append("</details>")
+
+    return "\n".join(lines) + "\n", should_block
+
 
 def render_markdown(report: AuditReport) -> str:
     all_findings = [f for op in report.operations for f in op.all_findings]

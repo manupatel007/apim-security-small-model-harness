@@ -8,7 +8,7 @@ from pathlib import Path
 from .benchmark import evaluate_report, format_benchmark_summary
 from .compliance_harness import DEFAULT_ALLOWED_HOSTS
 from .pipeline import run_audit
-from .reporter import render_markdown, render_sarif
+from .reporter import has_blocking_findings, render_markdown, render_pr_comment, render_sarif
 from .slm import SLMClient
 from .verifier import run_verification
 
@@ -58,6 +58,18 @@ def _build_parser() -> argparse.ArgumentParser:
         p.add_argument("--out-json", default=None, help="Write full JSON report to this file.")
         if cmd_name in ("audit", "benchmark"):
             p.add_argument("--out-sarif", default=None, help="Write SARIF 2.1.0 report to this file.")
+        if cmd_name == "audit":
+            p.add_argument(
+                "--out-pr-comment",
+                default=None,
+                help="Write concise developer-friendly PR comment / GitHub Step Summary Markdown to this file.",
+            )
+            p.add_argument(
+                "--fail-on-severity",
+                choices=["low", "medium", "high", "critical"],
+                default=None,
+                help="Exit with code 2 if any finding meets/exceeds this severity (exits 0 when clean).",
+            )
         if cmd_name == "benchmark":
             p.add_argument("--ground-truth", required=True, help="Path to ground_truth.json for scoring.")
             p.add_argument("--out-metrics", default=None, help="Write benchmark metrics JSON to this file.")
@@ -172,7 +184,14 @@ def main(argv: list[str] | None = None) -> int:
         Path(args.out_sarif).write_text(render_sarif(report, openapi_uri=str(args.openapi)), encoding="utf-8")
 
     if args.command == "audit":
-        if not any((args.out_md, args.out_json, args.out_sarif)):
+        pr_comment_path = getattr(args, "out_pr_comment", None)
+        fail_sev = getattr(args, "fail_on_severity", None)
+        if pr_comment_path:
+            pr_md, _ = render_pr_comment(report, fail_on_severity=fail_sev or "high")
+            Path(pr_comment_path).parent.mkdir(parents=True, exist_ok=True)
+            Path(pr_comment_path).write_text(pr_md, encoding="utf-8")
+
+        if not any((args.out_md, args.out_json, args.out_sarif, pr_comment_path)):
             print(render_markdown(report))
         else:
             print(
@@ -180,6 +199,9 @@ def main(argv: list[str] | None = None) -> int:
                 f"{sum(len(op.all_findings) for op in report.operations)} total findings "
                 f"in {report.total_duration_sec:.2f}s."
             )
+        if has_blocking_findings(report, fail_sev):
+            print(f"Policy Gate BLOCKED: findings detected at or above severity '{fail_sev}'.")
+            return 2
     elif args.command == "benchmark":
         metrics = evaluate_report(report, args.ground_truth)
         print(format_benchmark_summary(metrics))

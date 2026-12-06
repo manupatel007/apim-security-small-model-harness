@@ -1,0 +1,60 @@
+openapi: 3.0.3
+info:
+  title: Contoso Customer Portal API (PR Gate Demo)
+  version: "1.0.0"
+paths:
+  /v1/customers/{customerId}/profile:
+    get:
+      operationId: getCustomerProfile
+      summary: Retrieve authenticated customer profile summary
+      parameters:
+        - name: customerId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Customer profile
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  customerId:
+                    type: string
+                  displayName:
+                    type: string
+                  tin:
+                    type: string
+                  dob:
+                    type: string
+  /v1/support/notes:
+    post:
+      operationId: createSupportNote
+      summary: Submit a customer support note
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                ticketId:
+                  type: string
+                message:
+                  type: string
+              required: [ticketId, message]
+      responses:
+        "201":
+          description: Created support note
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  noteId:
+                    type: string
+                  status:
+                    type: string
