@@ -257,9 +257,9 @@ def _leaf_field(name: str) -> str:
 
 
 def _extract_conditional_headers(xml: str) -> list[str]:
-    """Extract custom HTTP header names referenced in APIM Headers.GetValueOrDefault(...) conditions."""
+    """Extract custom HTTP header names referenced in APIM Headers.GetValueOrDefault/ContainsKey conditions."""
     found = re.findall(
-        r'Headers\.GetValueOrDefault\s*\(\s*(?:&quot;|")([A-Za-z0-9\-_]+)(?:&quot;|")',
+        r'Headers\.(?:GetValueOrDefault|ContainsKey)\s*\(\s*(?:&quot;|")([A-Za-z0-9\-_]+)(?:&quot;|")',
         xml,
     )
     return sorted({h for h in found if h.lower() not in {"authorization", "content-type", "accept", "origin"}})
@@ -321,16 +321,16 @@ def build_verification_plan(
             src_rules=sorted(rule_ids & {"APIM-001", "APIM-002", "APIM-021"}),
         )
 
-    # 2. Conditional Auth Bypass Header (APIM-015 or custom header inside <choose>)
+    # 2. Conditional Auth Bypass Header (APIM-012 / APIM-015 or custom header inside <choose>)
     bypass_headers = _extract_conditional_headers(policy.full_xml)
-    if "APIM-015" in rule_ids or (bypass_headers and "<choose" in xml_lower and "validate-jwt" in xml_lower):
+    if (rule_ids & {"APIM-012", "APIM-015"}) or (bypass_headers and "<choose" in xml_lower and "validate-jwt" in xml_lower):
         hdrs = bypass_headers or ["X-Debug-Bypass"]
         _add(
             "INT_HDRBP",
             f"Conditional <choose> branch may skip JWT validation when header(s) {hdrs} are supplied.",
             headers=hdrs[:2],
             expected_statuses=[401, 403],
-            src_rules=["APIM-015"] if "APIM-015" in rule_ids else ["SLM"],
+            src_rules=sorted(rule_ids & {"APIM-012", "APIM-015"}) or ["SLM"],
         )
 
     # 3. BOLA / Object-Level Access Control (APIM-009)

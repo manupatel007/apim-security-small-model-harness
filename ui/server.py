@@ -15,6 +15,8 @@ from urllib.parse import urlparse
 
 import httpx
 
+from apim_auditor.compliance_harness import ComplianceHarness
+from apim_auditor.mock_apim import MockAPIMGateway
 from apim_auditor.models import EffectivePolicy, OperationSpec, SLMAnalysisOutput
 from apim_auditor.remediator import synthesize_apim_patch
 from apim_auditor.rules import run_deterministic_rules
@@ -26,6 +28,7 @@ from apim_auditor.slm import (
     build_compact_prompt,
 )
 from apim_auditor.validator import validate_apim_xml
+from apim_auditor.verification_models import build_verification_plan
 
 DEFAULT_MODEL_PATH = Path("models/apim-auditor-0.5b-v5-orpo2k-imatrix-q5_k_m.gguf")
 UI_HTML_PATH = Path(__file__).parent / "index.html"
@@ -476,9 +479,10 @@ def _split_csv(val: Any) -> list[str]:
 
 
 class PlaygroundEngine:
-    def __init__(self, model_path: Path, ctx_size: int = 4096) -> None:
+    def __init__(self, model_path: Path, ctx_size: int = 4096, lazy_start: bool = False) -> None:
         self.model_path = model_path
         self.ctx_size = ctx_size
+        self._started = False
         self.lock = threading.Lock()
         self.client = SLMClient(
             backend="llamacpp",
@@ -489,12 +493,20 @@ class PlaygroundEngine:
             temperature=0.1,
             timeout=240.0,
         )
-        print(f"Starting llama-server with {model_path} (ctx_size={ctx_size})...", flush=True)
-        self.client.start()
-        print(f"llama-server ready at {self.client.base_url}", flush=True)
+        if not lazy_start:
+            self._ensure_started()
+
+    def _ensure_started(self) -> None:
+        if not self._started:
+            print(f"Starting llama-server with {self.model_path} (ctx_size={self.ctx_size})...", flush=True)
+            self.client.start()
+            self._started = True
+            print(f"llama-server ready at {self.client.base_url}", flush=True)
 
     def close(self) -> None:
-        self.client.close()
+        if self._started:
+            self.client.close()
+            self._started = False
 
     def _raw_chat_completion(
         self,
@@ -503,6 +515,7 @@ class PlaygroundEngine:
         max_tokens: int = 512,
         temperature: float = 0.1,
     ) -> dict[str, Any]:
+        self._ensure_started()
         payload: dict[str, Any] = {
             "model": self.client.model,
             "messages": messages,
@@ -578,6 +591,79 @@ class PlaygroundEngine:
                 "xml_chars": len(xml_text),
                 "chat_reply": res["content"],
                 "telemetry": {k: res[k] for k in ("prompt_tokens", "completion_tokens", "total_tokens", "ctx_size", "latency_sec", "tokens_per_sec", "finish_reason")},
+            }
+
+        # Mode 4: Nightly Policy-Aware Compliance Verification (live MockAPIMGateway execution!)
+        if mode == "verify":
+            t0 = time.perf_counter()
+            req_fields = _split_csv(req.get("request_fields"))
+            op = OperationSpec(
+                operation_id=str(req.get("operation_id") or "customOperation"),
+                method=str(req.get("method") or "POST").upper(),
+                path=str(req.get("path") or "/v2/custom/endpoint"),
+                summary=str(req.get("summary") or "Interactive APIM nightly compliance check"),
+                path_params=_split_csv(req.get("path_params")),
+                query_params=_split_csv(req.get("query_params")),
+                request_fields=req_fields,
+                response_fields=_split_csv(req.get("response_fields")),
+                sensitive_field_hints=_split_csv(req.get("sensitive_hints")),
+                has_request_body=bool(req_fields) or str(req.get("method") or "").upper() in ("POST", "PUT", "PATCH"),
+                declared_security_scopes=_split_csv(req.get("scopes")),
+                allows_additional_properties=bool(req.get("additional_properties", False)),
+                request_content_types=["application/json"] if req_fields else [],
+            )
+            policy = _build_effective_policy(xml_text)
+            try:
+                det_findings = run_deterministic_rules(op, policy)
+            except ET.ParseError:
+                det_findings = []
+
+            plan = build_verification_plan(op, policy, det_findings, slm_summary_text=user_question)
+            sim_backend_mitigated = bool(req.get("simulate_backend_mitigation", False))
+            mitigated_set = {op.operation_id} if sim_backend_mitigated else set()
+
+            with MockAPIMGateway(
+                operations=[op],
+                policies={op.operation_id: policy},
+                backend_mitigated_ops=mitigated_set,
+            ) as mock_gw:
+                harness = ComplianceHarness(base_url=mock_gw.base_url)
+                ver_report = harness.run_plan(plan)
+
+            remediation_xml = ""
+            xml_valid: bool | None = None
+            if ver_report.confirmed_blindspots > 0 or det_findings:
+                remediation_xml = synthesize_apim_patch(
+                    op=op,
+                    policy=policy,
+                    det_findings=det_findings,
+                    slm_actions=[],
+                    rate_limit_calls=60,
+                )
+                if remediation_xml:
+                    val = validate_apim_xml(remediation_xml)
+                    xml_valid = bool(val.is_well_formed and val.is_valid_apim_tags)
+
+            latency_sec = round(time.perf_counter() - t0, 3)
+            return {
+                "mode": "verify",
+                "model": "ComplianceHarness + MockAPIMGateway",
+                "xml_chars": len(xml_text),
+                "operation": f"{op.method} {op.path} ({op.operation_id})",
+                "simulate_backend_mitigation": sim_backend_mitigated,
+                "verification_report": ver_report.model_dump(),
+                "deterministic_findings": [f.model_dump() for f in det_findings],
+                "remediation_xml": remediation_xml,
+                "remediation_xml_valid": xml_valid,
+                "telemetry": {
+                    "prompt_tokens": 0,
+                    "completion_tokens": 0,
+                    "total_tokens": 0,
+                    "ctx_size": self.ctx_size,
+                    "latency_sec": latency_sec,
+                    "tokens_per_sec": 0.0,
+                    "finish_reason": "verified",
+                },
             }
 
         # Build OperationSpec & EffectivePolicy for Hybrid or SLM-Only structured audit

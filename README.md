@@ -69,10 +69,19 @@ pip install -e .
 python -m unittest discover -s tests -v
 ```
 
-### 2. Run the Nightly Compliance Verification Harness (Zero-GPU, Instant)
+### 2. Run the Unified Nightly Compliance Verification CLI (Zero-GPU, Instant)
 ```bash
-python eval/run_nightly_verification.py
-# Inspect generated reports/nightly-compliance-heldout.md
+# Deterministic + local MockAPIMGateway compliance verification (works in CI too!)
+python -m apim_auditor verify \
+  --openapi samples_heldout/openapi.yaml \
+  --policies samples_heldout/policies \
+  --skip-slm \
+  --backend-mitigated iotDeviceCommandBola \
+  --out-md reports/nightly-compliance-heldout.md \
+  --out-json reports/nightly-compliance-heldout.json
+
+# Or add --triage-model-path models/apim-planner-0.5b-v2-orpo-imatrix-q5_k_m.gguf
+# for Adapter B closed-loop AI triage summaries, and --fail-on-blindspot for CI gating!
 ```
 
 ### 3. Run CI Policy Audit & Benchmark with `0.5B-v5-orpo2k`
@@ -94,10 +103,12 @@ python -m apim_auditor benchmark \
   --out-sarif reports/heldout-v5-orpo2k-0.5b.sarif
 ```
 
-### 4. Launch the Interactive Local HTML Playground
+### 4. Launch the Interactive Local HTML Playground (Hybrid Audit + Nightly Verify Mode)
 ```bash
 python ui/server.py
 # Open http://127.0.0.1:8787
+# Click any Policy Card in "Hybrid Audit" (0.5B-v5) or switch to "Nightly Verify"
+# to run live allowlisted MockAPIMGateway compliance checks & closed-loop triage!
 ```
 
 ### 5. Run the Cross-Model Blind Judge Arena

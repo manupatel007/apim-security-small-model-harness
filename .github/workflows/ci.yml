@@ -1,0 +1,74 @@
+name: APIM SLM Auditor CI & Nightly Compliance Gate
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  test-and-policy-gate:
+    name: Unit Tests + Deterministic APIM Gate + Compliance Harness
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install package
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e .
+
+      - name: Run unit tests (pipeline + verification harness + CLI verify)
+        run: python -m unittest discover -s tests -v
+
+      - name: Run deterministic CI Policy Gate (SARIF + Markdown)
+        run: |
+          mkdir -p reports
+          python -m apim_auditor audit \
+            --openapi samples_heldout/openapi.yaml \
+            --policies samples_heldout/policies \
+            --skip-slm \
+            --out-md reports/ci-heldout-audit.md \
+            --out-sarif reports/ci-heldout-audit.sarif
+
+      - name: Run Nightly Compliance Verification Harness (MockAPIMGateway)
+        run: |
+          python -m apim_auditor verify \
+            --openapi samples_heldout/openapi.yaml \
+            --policies samples_heldout/policies \
+            --skip-slm \
+            --backend-mitigated iotDeviceCommandBola \
+            --out-md reports/ci-nightly-verify.md \
+            --out-json reports/ci-nightly-verify.json
+
+      - name: Verify zero hardened false positives in nightly compliance report
+        run: |
+          python -c "
+          import json
+          data = json.load(open('reports/ci-nightly-verify.json', encoding='utf-8'))
+          s = data['summary']
+          print('Nightly Verification Summary:', s)
+          assert s['operations'] == 30, f'Expected 30 ops, got {s[\"operations\"]}'
+          assert s['hardened_false_positives'] == 0, f'Hardened FP detected: {s}'
+          assert s['backend_mitigated'] >= 1, f'Expected closed-loop backend mitigation: {s}'
+          assert s['confirmed_blindspots'] >= 15, f'Expected confirmed blindspots: {s}'
+          "
+
+      - name: Upload CI Audit SARIF & Nightly Compliance Reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: apim-security-reports
+          path: |
+            reports/ci-heldout-audit.md
+            reports/ci-heldout-audit.sarif
+            reports/ci-nightly-verify.md
+            reports/ci-nightly-verify.json

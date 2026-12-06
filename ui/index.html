@@ -238,6 +238,7 @@
       <div class="mode-switch" title="Choose how requests are evaluated">
         <button class="mode-btn active" data-mode="hybrid">Hybrid Audit (Prod)</button>
         <button class="mode-btn" data-mode="slm">0.5B Raw JSON</button>
+        <button class="mode-btn" data-mode="verify">Nightly Verify</button>
         <button class="mode-btn" data-mode="chat">Free-Form Chat</button>
       </div>
       <button class="mini-btn" id="clearChatBtn">Clear Chat</button>
@@ -260,19 +261,24 @@
   <main>
     <div id="chatFeed" class="chat-feed">
       <div class="empty-state" id="emptyState">
-        <h2>Test Your Fine-Tuned 0.5B APIM Auditor Live</h2>
+        <h2>Test Your Fine-Tuned 0.5B APIM Auditor &amp; Nightly Harness Live</h2>
         <p>
-          Click any <b>Policy Card</b> on the left to send it straight to
-          <code>apim-auditor-0.5b-v3-orpo-imatrix-q5_k_m.gguf</code>, or click <b>Edit</b> on a card
-          (or paste your own APIM XML below) to test custom policies and long context lengths up to <b>4,096 tokens</b>.
+          Click any <b>Policy Card</b> on the left to audit it with
+          <code>apim-auditor-0.5b-v5-orpo2k-imatrix-q5_k_m.gguf</code>, or switch to
+          <b>Nightly Verify</b> to execute live allowlisted compliance checks against the local
+          <code>MockAPIMGateway</code> with closed-loop triage and validated XML patches.
         </p>
       </div>
     </div>
 
     <div class="composer">
       <div class="comp-toggle-bar">
-        <div style="display:flex; align-items:center; gap:10px;">
+        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
           <button class="mini-btn" id="toggleMetaBtn">+ OpenAPI Metadata</button>
+          <label id="simBackendWrap" class="hidden" style="display:inline-flex; align-items:center; gap:5px; font-size:11.5px; color:var(--muted); cursor:pointer;">
+            <input type="checkbox" id="chkSimBackend" />
+            Simulate Backend RBAC Mitigation (closed-loop)
+          </label>
           <span id="liveSizeBadge" style="font-family:var(--mono); font-size:11.5px; color:var(--muted);">XML: 0 chars (~0 est. tokens)</span>
         </div>
         <span style="font-size:11.5px; color:var(--muted);">Tip: Ctrl+Enter to send</span>
@@ -386,6 +392,7 @@
       additional_properties: c.additional_properties,
       xml: c.xml,
       question: $("inpQuestion").value.trim(),
+      simulate_backend_mitigation: Boolean($("chkSimBackend")?.checked),
     };
   }
 
@@ -405,6 +412,7 @@
       additional_properties: false,
       xml: $("inpXml").value,
       question: $("inpQuestion").value.trim(),
+      simulate_backend_mitigation: Boolean($("chkSimBackend")?.checked),
     };
   }
 
@@ -428,7 +436,13 @@
     const row = document.createElement("div");
     row.className = "msg-row";
 
-    const modeLabel = payload.mode === "hybrid" ? "Hybrid Audit" : payload.mode === "slm" ? "0.5B Raw JSON" : "Free-Form Chat";
+    const modeLabel = payload.mode === "hybrid"
+      ? "Hybrid Audit"
+      : payload.mode === "slm"
+        ? "0.5B Raw JSON"
+        : payload.mode === "verify"
+          ? "Nightly Compliance Verify"
+          : "Free-Form Chat";
     row.innerHTML = `
       <div class="msg-user">
         <div class="msg-user-head">
@@ -439,7 +453,7 @@
         ${payload.xml.trim() ? `<details><summary>Inspect submitted APIM Policy XML (${payload.xml.split("\n").length} lines)</summary><pre>${esc(payload.xml)}</pre></details>` : ""}
       </div>
       <div class="msg-bot">
-        <span class="spinner"></span> Running <b>0.5B</b> local CPU inference (${esc(modeLabel)})...
+        <span class="spinner"></span> ${payload.mode === "verify" ? "Executing live allowlisted compliance checks against <b>MockAPIMGateway</b>..." : `Running <b>0.5B</b> local CPU inference (${esc(modeLabel)})...`}
       </div>
     `;
     feed.appendChild(row);
@@ -491,6 +505,61 @@
 
     if (d.mode === "chat") {
       html += `<div class="chat-prose">${esc(d.chat_reply)}</div>`;
+      return html;
+    }
+
+    if (d.mode === "verify") {
+      const vr = d.verification_report || {};
+      const obsList = vr.observations || [];
+      const bs = vr.confirmed_blindspots || 0;
+      const bm = vr.backend_mitigated || 0;
+      const hv = vr.hardened_verified || 0;
+      const isClean = bs === 0;
+      html += `
+        <div class="summary-box ${isClean ? "clean" : ""}">
+          <b>NIGHTLY VERIFICATION · Risk Tier: ${esc(vr.risk_tier || "UNKNOWN")}</b> —
+          Confirmed Blindspots: <b>${bs}</b> · Backend Mitigated: <b>${bm}</b> · Hardened Verified: <b>${hv}</b>
+          ${d.simulate_backend_mitigation ? ` <span class="owasp-pill">Backend RBAC Sim ON</span>` : ""}
+        </div>
+      `;
+
+      const assets = vr.plan?.assets_at_risk || [];
+      if (assets.length) {
+        html += `<div style="font-size:12px; color:var(--muted); margin-bottom:8px;"><b>Assets at Risk:</b> ${esc(assets.join(" · "))}</div>`;
+      }
+
+      html += `<div class="sec-h">Executed Compliance Checks (${obsList.length}) — Safe Headers &amp; JSON Keys Only</div>`;
+      for (const ob of obsList) {
+        const sevCls = ob.verdict === "CONFIRMED_BLINDSPOT" ? "sev-HIGH" : ob.verdict === "BACKEND_MITIGATED" ? "sev-MEDIUM" : "sev-LOW";
+        html += `
+          <div class="finding ${sevCls}">
+            <div class="f-top">
+              <span class="sev-pill">${esc(ob.verdict)}</span>
+              <span class="owasp-pill">${esc(ob.intent_code)} · HTTP ${esc(ob.observed_status)}</span>
+              <span class="f-title">${esc(ob.request_summary)}</span>
+            </div>
+            <div class="f-desc">${esc(ob.triage_note)}</div>
+            <div class="f-rec">
+              <b>JSON Keys Logged (Zero PII Values):</b> <code>${esc(JSON.stringify(ob.observed_json_keys || []))}</code> ·
+              <b>Safe Headers:</b> <code>${esc(JSON.stringify(ob.observed_headers || {}))}</code>
+            </div>
+          </div>
+        `;
+      }
+
+      if (d.remediation_xml) {
+        const vBadge = d.remediation_xml_valid
+          ? `<span class="badge b-hard">APIM XML VALID</span>`
+          : `<span class="badge b-vuln">XML WARNING</span>`;
+        html += `
+          <div class="sec-h">
+            <span>Synthesized Azure APIM Remediation XML</span>
+            ${vBadge}
+            <button class="copy-btn" type="button" data-copy-target="xml">Copy XML</button>
+          </div>
+          <pre class="copy-xml-src">${esc(d.remediation_xml)}</pre>
+        `;
+      }
       return html;
     }
 
@@ -590,7 +659,8 @@
       document.querySelectorAll(".mode-btn").forEach((b) => b.classList.remove("active"));
       btn.classList.add("active");
       activeMode = btn.dataset.mode;
-      $("sendBtn").textContent = activeMode === "chat" ? "Send Chat" : "Audit Policy";
+      $("sendBtn").textContent = activeMode === "chat" ? "Send Chat" : activeMode === "verify" ? "Run Live Checks" : "Audit Policy";
+      $("simBackendWrap").classList.toggle("hidden", activeMode !== "verify");
     });
   });
 
