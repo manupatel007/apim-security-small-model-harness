@@ -61,12 +61,14 @@ def evaluate_model(
     gt_plans: dict[str, ThreatVerificationPlan],
     triage_cases: list[dict[str, Any]],
     mock_gw: MockAPIMGateway,
+    llama_server_bin: str | None = None,
 ) -> dict[str, Any]:
     t0 = time.perf_counter()
     client = SLMClient(
         backend="llamacpp",
         model=label,
         model_path=str(gguf_path),
+        llama_server_bin=llama_server_bin,
         ctx_size=3072,
         max_tokens=360,
         temperature=0.0,
@@ -277,9 +279,20 @@ def _build_real_triage_cases(
 
 
 def main() -> None:
+    import argparse
+
+    parser = argparse.ArgumentParser(description="Benchmark Adapter B ([TASK:PLAN] + [TASK:TRIAGE]) on samples_heldout/.")
+    parser.add_argument("--model-path", type=Path, default=None, help="Evaluate a single custom GGUF model path")
+    parser.add_argument("--model-label", default="0.5B-AdapterB-v3-ORPO-Full", help="Label for --model-path")
+    parser.add_argument("--llama-server", default=None, help="Optional explicit llama-server binary path")
+    parser.add_argument("--slm-report", type=Path, default=Path("reports/heldout-v5-orpo2k-0.5b.md"))
+    parser.add_argument("--out-md", type=Path, default=Path("reports/planner-triage-benchmark.md"))
+    parser.add_argument("--out-json", type=Path, default=Path("reports/planner-triage-benchmark.json"))
+    args = parser.parse_args()
+
     _, _, operations = parse_openapi(Path("samples_heldout/openapi.yaml"))
     policies = {op.operation_id: resolve_effective_policy(op.operation_id, Path("samples_heldout/policies")) for op in operations}
-    slm_parsed = parse_audit_markdown(Path("reports/heldout-v5-orpo2k-0.5b.md"))
+    slm_parsed = parse_audit_markdown(args.slm_report) if args.slm_report.exists() else {}
 
     gt_plans: dict[str, ThreatVerificationPlan] = {}
     for op in operations:
@@ -291,19 +304,24 @@ def main() -> None:
     triage_cases = _build_real_triage_cases(operations, policies, gt_plans)
     print(f"Prepared 30 held-out PLAN ops + {len(triage_cases)} real closed-loop TRIAGE cases.\n", flush=True)
 
-    candidates = [
-        ("0.5B-AdapterB-v2-ORPO", Path("models/apim-planner-0.5b-v2-orpo-imatrix-q5_k_m.gguf")),
-        ("Qwen0.5B-ZeroShot", Path("models/qwen2.5-coder-0.5b-instruct-q4_k_m.gguf")),
-        ("Qwen1.5B-ZeroShot", Path("models/qwen2.5-coder-1.5b-instruct-q4_k_m.gguf")),
-    ]
+    if args.model_path is not None:
+        candidates = [(args.model_label, args.model_path)]
+    else:
+        candidates = [
+            ("0.5B-AdapterB-v2-ORPO", Path("models/apim-planner-0.5b-v2-orpo-imatrix-q5_k_m.gguf")),
+            ("Qwen0.5B-ZeroShot", Path("models/qwen2.5-coder-0.5b-instruct-q4_k_m.gguf")),
+            ("Qwen1.5B-ZeroShot", Path("models/qwen2.5-coder-1.5b-instruct-q4_k_m.gguf")),
+        ]
 
     all_metrics: list[dict[str, Any]] = []
     with MockAPIMGateway(operations, policies, backend_mitigated_ops={"iotDeviceCommandBola"}) as mock_gw:
         for label, path in candidates:
-            all_metrics.append(evaluate_model(label, path, operations, policies, gt_plans, triage_cases, mock_gw))
+            all_metrics.append(
+                evaluate_model(label, path, operations, policies, gt_plans, triage_cases, mock_gw, llama_server_bin=args.llama_server)
+            )
 
-    out_json = Path("reports/planner-triage-benchmark.json")
-    out_json.write_text(json.dumps(all_metrics, indent=2), encoding="utf-8")
+    args.out_json.parent.mkdir(parents=True, exist_ok=True)
+    args.out_json.write_text(json.dumps(all_metrics, indent=2), encoding="utf-8")
 
     lines = [
         "# Phase-2 Benchmark: `0.5B Adapter B` (`[TASK:PLAN]` + `[TASK:TRIAGE]`) on `samples_heldout/`",
@@ -321,9 +339,9 @@ def main() -> None:
             f"**{m['triage_correct']} ({m['triage_accuracy_pct']}%)** | {m['avg_plan_latency_sec']}s |"
         )
 
-    out_md = Path("reports/planner-triage-benchmark.md")
-    out_md.write_text("\n".join(lines) + "\n", encoding="utf-8")
-    print(f"\nSaved -> {out_md} and {out_json}", flush=True)
+    args.out_md.parent.mkdir(parents=True, exist_ok=True)
+    args.out_md.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    print(f"\nSaved -> {args.out_md} and {args.out_json}", flush=True)
 
 
 if __name__ == "__main__":

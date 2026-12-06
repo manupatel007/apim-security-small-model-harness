@@ -128,7 +128,7 @@ Strictly for **defensive API gateway compliance verification** inside allowliste
 """
 
 
-RELEASES: list[ModelReleaseSpec] = [
+RELEASES_V5_V2: list[ModelReleaseSpec] = [
     ModelReleaseSpec(
         repo_suffix="apim-auditor-0.5b-v5-orpo2k",
         gguf_path=ROOT / "models" / "apim-auditor-0.5b-v5-orpo2k-imatrix-q5_k_m.gguf",
@@ -143,21 +143,98 @@ RELEASES: list[ModelReleaseSpec] = [
     ),
 ]
 
+AUDITOR_V6_MODEL_CARD = """---
+base_model: Qwen/Qwen2.5-Coder-0.5B-Instruct
+license: apache-2.0
+language:
+  - en
+pipeline_tag: text-generation
+tags:
+  - azure-apim
+  - api-security
+  - owasp-api-top-10
+  - orpo
+  - lora
+  - gguf
+  - imatrix
+  - cpu-inference
+  - small-language-model
+  - qwen2.5-coder
+---
+
+# `apim-auditor-0.5b-v6-orpo2k-full` (Full 2,000-Pair GPU ORPO Azure APIM Auditor)
+
+Full-corpus GPU upgrade over `apim-auditor-0.5b-v5-orpo2k` (published separately so `v5-orpo2k` remains intact):
+- **Training Scale:** All **2,000 zero-leakage ORPO pairs × 2 epochs** (`layers 8..23`, `r=16`, `lora_alpha=32`, `MAX_SEQ_LEN=1024`, WiSE-FT `alpha=0.95`, `llama-imatrix Q5_K_M`).
+- **Artifacts:** `apim-auditor-0.5b-v6-orpo2k-full-imatrix-q5_k_m.gguf` + `lora_adapter/` PEFT safetensors.
+"""
+
+PLANNER_V3_MODEL_CARD = """---
+base_model: Qwen/Qwen2.5-Coder-0.5B-Instruct
+license: apache-2.0
+language:
+  - en
+pipeline_tag: text-generation
+tags:
+  - azure-apim
+  - threat-modeling
+  - stride
+  - compliance-verification
+  - api-security
+  - orpo
+  - lora
+  - gguf
+  - imatrix
+  - cpu-inference
+  - qwen2.5-coder
+---
+
+# `apim-planner-triage-0.5b-v3-orpo-full` (Warm-Started Full-2K Nightly Triage & Threat Planner)
+
+Full-corpus GPU upgrade over `apim-planner-triage-0.5b-v2-orpo` (published separately so `v2-orpo` remains intact):
+- **Warm-Start Transfer Learning:** Initialized directly from `apim-auditor-0.5b-v6-orpo2k-full`'s APIM security weights rather than cold base `0.5B`.
+- **Class Rebalancing:** Rebalanced `[TASK:PLAN]` `hardened_*` ratio (~15%) + all 700 `[TASK:TRIAGE]` pairs × 2 epochs (`MAX_SEQ_LEN=1024`, Reasoning-First GBNF schema, WiSE-FT `alpha=0.95`, `llama-imatrix Q5_K_M`).
+- **Artifacts:** `apim-planner-triage-0.5b-v3-orpo-full-imatrix-q5_k_m.gguf` + `lora_adapter/` PEFT safetensors.
+"""
+
+RELEASES_GPU_V6_V3: list[ModelReleaseSpec] = [
+    ModelReleaseSpec(
+        repo_suffix="apim-auditor-0.5b-v6-orpo2k-full",
+        gguf_path=ROOT / "models" / "gpu_runs" / "apim-auditor-0.5b-v6-orpo2k-full" / "apim-auditor-0.5b-v6-orpo2k-full-imatrix-q5_k_m.gguf",
+        adapter_dir=ROOT / "models" / "gpu_runs" / "apim-auditor-0.5b-v6-orpo2k-full" / "lora_adapter",
+        model_card=AUDITOR_V6_MODEL_CARD,
+    ),
+    ModelReleaseSpec(
+        repo_suffix="apim-planner-triage-0.5b-v3-orpo-full",
+        gguf_path=ROOT / "models" / "gpu_runs" / "apim-planner-triage-0.5b-v3-orpo-full" / "apim-planner-triage-0.5b-v3-orpo-full-imatrix-q5_k_m.gguf",
+        adapter_dir=ROOT / "models" / "gpu_runs" / "apim-planner-triage-0.5b-v3-orpo-full" / "lora_adapter",
+        model_card=PLANNER_V3_MODEL_CARD,
+    ),
+]
+
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Upload best APIM SLM models (GGUF + LoRA adapter) to Hugging Face Hub.")
-    parser.add_argument("--hf-user", required=True, help="Your Hugging Face username or org (e.g. vishwaspatel)")
+    parser.add_argument("--hf-user", required=True, help="Your Hugging Face username or org (e.g. vishwasp007)")
     parser.add_argument("--token", default=os.environ.get("HF_TOKEN"), help="Hugging Face Write token (or set HF_TOKEN env var)")
     parser.add_argument("--private", action="store_true", help="Create private HF repositories instead of public")
+    parser.add_argument("--release", choices=["v5-v2", "gpu-v6-v3"], default="v5-v2", help="Which release track to publish (gpu-v6-v3 NEVER overwrites v5/v2)")
     parser.add_argument("--only", choices=["auditor", "planner", "all"], default="all", help="Which model(s) to publish")
     parser.add_argument("--dry-run", action="store_true", help="Verify local files and stage cards without uploading")
     args = parser.parse_args()
 
-    selected = RELEASES
+    releases = RELEASES_V5_V2 if args.release == "v5-v2" else RELEASES_GPU_V6_V3
+    selected = releases
     if args.only == "auditor":
-        selected = [RELEASES[0]]
+        selected = [releases[0]]
     elif args.only == "planner":
-        selected = [RELEASES[1]]
+        selected = [releases[1]]
+
+    if args.release == "gpu-v6-v3":
+        for spec in selected:
+            assert "v5-orpo2k" not in spec.repo_suffix and "v2-orpo" not in spec.repo_suffix, (
+                f"SAFETY ABORT: refusing to overwrite protected repo {spec.repo_suffix}"
+            )
 
     for spec in selected:
         if not spec.gguf_path.exists():
