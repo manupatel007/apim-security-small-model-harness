@@ -289,6 +289,7 @@ def main() -> None:
             path_in_repo="lora_adapter",
             repo_id=repo_id,
             repo_type="model",
+            ignore_patterns=["README.md"],
             commit_message="Upload PEFT LoRA adapter weights",
         )
         print(f"  DONE -> https://huggingface.co/{repo_id}")
