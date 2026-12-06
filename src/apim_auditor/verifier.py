@@ -120,16 +120,19 @@ def _run_adapter_b_triage(
 
     with httpx.Client(timeout=triage_client.timeout) as http:
         for rep in reports:
+            intent_map = {it.intent_id: it for it in rep.plan.intents}
             for obs in rep.observations:
+                it = intent_map.get(obs.intent_id)
+                hypothesis = it.hypothesis if it is not None else obs.evidence_note
                 user_msg = (
-                    "[TASK:TRIAGE]\n"
-                    f"OPERATION: {rep.method} {rep.path} ({rep.operation_id})\n"
-                    f"INTENT_CODE: {obs.intent_code}\n"
-                    f"REQUEST_SUMMARY: {obs.request_summary}\n"
+                    f"OPERATION: {rep.method} {rep.path} (id={rep.operation_id})\n"
+                    f"PLANNED_INTENT: {obs.intent_code}\n"
+                    f"HYPOTHESIS: {hypothesis}\n"
+                    f"CHECK_EXECUTED: {obs.request_summary}\n"
                     f"OBSERVED_STATUS: {obs.observed_status}\n"
                     f"OBSERVED_HEADERS: {json.dumps(obs.observed_headers, sort_keys=True)}\n"
-                    f"OBSERVED_JSON_KEYS: {json.dumps(obs.observed_json_keys)}\n"
-                    f"DETERMINISTIC_ORACLE_PASSED: {obs.passed_oracle}\n"
+                    f"OBSERVED_JSON_KEYS: {', '.join(obs.observed_json_keys) or 'none'}\n\n"
+                    "Classify the verification outcome and produce the Triage JSON."
                 )
                 payload = {
                     "model": triage_client.model,
@@ -137,8 +140,12 @@ def _run_adapter_b_triage(
                     "max_tokens": 220,
                     "repeat_penalty": 1.1,
                     "response_format": {
-                        "type": "json_object",
-                        "schema": TRIAGE_JSON_SCHEMA,
+                        "type": "json_schema",
+                        "json_schema": {
+                            "name": "apim_triage_output",
+                            "strict": True,
+                            "schema": TRIAGE_JSON_SCHEMA,
+                        },
                     },
                     "messages": [
                         {"role": "system", "content": TRIAGE_SYSTEM_PROMPT},

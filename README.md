@@ -146,4 +146,5 @@ python training/train_planner_orpo.py --max-pairs 105 --epochs 2
 - `eval/` — Blind LLM-as-a-Judge Arena, STRIDE generalization test, nightly compliance runner, and Phase-2 planner/triage benchmark
 - `ui/` — Zero-dependency stdlib interactive HTML policy playground
 - `scripts/publish_hf.py` — One-command publisher for Hugging Face model cards, GGUFs, and LoRA adapters
-- `CONCLUSIONS.md` — Full empirical research log & ablations across all 9 stages
+- `docs/MODEL_CONTRACTS.md` — Exact input prompt formats, GBNF JSON output schemas, enum lookup tables, and real examples for both Adapter A and Adapter B
+- `CONCLUSIONS.md` — Full empirical research log & ablations across all 10 stages
