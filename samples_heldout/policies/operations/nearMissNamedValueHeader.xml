@@ -1,0 +1,12 @@
+<policies>
+  <inbound>
+    <base />
+    <validate-content unspecified-content-type-action="prevent" max-size="16384" size-exceeded-action="prevent" errors-variable-name="valErr" />
+    <set-header name="X-Internal-Api-Key" exists-action="override">
+      <value>{{KeyVaultNotifyKey}}</value>
+    </set-header>
+  </inbound>
+  <backend><base /></backend>
+  <outbound><base /></outbound>
+  <on-error><base /></on-error>
+</policies>

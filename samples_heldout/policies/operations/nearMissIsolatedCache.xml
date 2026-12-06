@@ -1,0 +1,14 @@
+<policies>
+  <inbound>
+    <base />
+    <cache-lookup vary-by-developer="true" vary-by-developer-groups="false" allow-private-response-caching="false">
+      <vary-by-header>Authorization</vary-by-header>
+    </cache-lookup>
+  </inbound>
+  <backend><base /></backend>
+  <outbound>
+    <base />
+    <cache-store duration="30" />
+  </outbound>
+  <on-error><base /></on-error>
+</policies>

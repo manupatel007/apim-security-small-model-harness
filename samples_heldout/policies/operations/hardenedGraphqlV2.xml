@@ -1,0 +1,9 @@
+<policies>
+  <inbound>
+    <base />
+    <validate-graphql-request error-variable-name="gqlErr" max-size="10240" max-depth="4" />
+  </inbound>
+  <backend><base /></backend>
+  <outbound><base /></outbound>
+  <on-error><base /></on-error>
+</policies>

@@ -1,0 +1,12 @@
+<policies>
+  <inbound>
+    <include-fragment fragment-id="public-rate-limit" />
+    <return-response>
+      <set-status code="200" reason="OK" />
+      <set-body>{"status":"ready"}</set-body>
+    </return-response>
+  </inbound>
+  <backend><base /></backend>
+  <outbound><base /></outbound>
+  <on-error><base /></on-error>
+</policies>

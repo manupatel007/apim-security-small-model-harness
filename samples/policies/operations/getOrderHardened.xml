@@ -1,0 +1,42 @@
+<policies>
+  <inbound>
+    <validate-jwt header-name="Authorization" failed-validation-httpcode="401" require-expiration-time="true" require-signed-tokens="true" output-token-variable-name="jwt">
+      <openid-config url="https://login.microsoftonline.com/contoso-tenant/v2.0/.well-known/openid-configuration" />
+      <audiences>
+        <audience>api://contoso-banking-api</audience>
+      </audiences>
+      <issuers>
+        <issuer>https://sts.windows.net/contoso-tenant/</issuer>
+      </issuers>
+      <required-claims>
+        <claim name="scp" match="any">
+          <value>orders.read</value>
+        </claim>
+      </required-claims>
+    </validate-jwt>
+    <choose>
+      <when condition="@(!((Jwt)context.Variables[&quot;jwt&quot;]).Claims.ContainsKey(&quot;sub&quot;) || string.IsNullOrEmpty(context.Request.MatchedParameters[&quot;orderId&quot;]))">
+        <return-response>
+          <set-status code="403" reason="Forbidden" />
+        </return-response>
+      </when>
+    </choose>
+    <rate-limit-by-key calls="30" renewal-period="60" counter-key="@(((Jwt)context.Variables[&quot;jwt&quot;]).Subject)" />
+    <set-backend-service base-url="https://orders.internal.contoso.net" />
+  </inbound>
+  <backend>
+    <base />
+  </backend>
+  <outbound>
+    <base />
+    <set-header name="X-Powered-By" exists-action="delete" />
+    <set-header name="X-AspNet-Version" exists-action="delete" />
+    <set-header name="Server" exists-action="delete" />
+  </outbound>
+  <on-error>
+    <return-response>
+      <set-status code="500" reason="Internal Server Error" />
+      <set-body>{"error":"An unexpected error occurred","correlationId":"@(context.RequestId)"}</set-body>
+    </return-response>
+  </on-error>
+</policies>

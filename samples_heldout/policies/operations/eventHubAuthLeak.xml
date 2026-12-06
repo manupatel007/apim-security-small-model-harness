@@ -1,0 +1,14 @@
+<policies>
+  <inbound>
+    <base />
+    <log-to-eventhub logger-id="sec-audit-eh">@{
+      return new JObject(
+        new JProperty("auth", context.Request.Headers.GetValueOrDefault("Authorization", "")),
+        new JProperty("rawBody", context.Request.Body.As&lt;string&gt;(preserveContent: true))
+      ).ToString();
+    }</log-to-eventhub>
+  </inbound>
+  <backend><base /></backend>
+  <outbound><base /></outbound>
+  <on-error><base /></on-error>
+</policies>

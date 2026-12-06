@@ -1,0 +1,40 @@
+{
+  "total_examples": 2000,
+  "unique_operation_ids": 2000,
+  "multi_threat_examples": 604,
+  "heldout_leakage_checked_ops": 46,
+  "heldout_leakage_checked_routes": 46,
+  "owasp_distribution": {
+    "API10:2023": 20,
+    "API1:2023": 120,
+    "API2:2023": 430,
+    "API3:2023": 614,
+    "API4:2023": 90,
+    "API5:2023": 90,
+    "API6:2023": 200,
+    "API7:2023": 80,
+    "API8:2023": 360,
+    "API9:2023": 40,
+    "HARDENED": 560
+  },
+  "archetype_distribution": {
+    "bfla_scope_drift": 90,
+    "bola_idor": 120,
+    "conditional_auth_bypass": 110,
+    "cors_or_verbose_error": 60,
+    "hardened_baseline": 220,
+    "hardened_near_miss": 340,
+    "legacy_shadow_or_api10": 60,
+    "liquid_injection": 60,
+    "mass_assignment": 100,
+    "nested_pii_leak": 110,
+    "otp_business_flow_abuse": 110,
+    "plaintext_token_mint": 100,
+    "pre_auth_ordering": 60,
+    "resource_exhaustion": 90,
+    "rewrite_uri_injection": 90,
+    "secret_or_telemetry_leak": 110,
+    "ssrf_dynamic_backend": 80,
+    "unsafe_caching": 90
+  }
+}

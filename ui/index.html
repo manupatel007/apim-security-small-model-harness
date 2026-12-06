@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>APIM 0.5B Security Auditor — Interactive Chat Playground</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --panel: #121826;
+      --panel-2: #182133;
+      --border: #243047;
+      --text: #e6edf7;
+      --muted: #8ea0bc;
+      --accent: #38bdf8;
+      --accent-2: #6366f1;
+      --green: #22c55e;
+      --red: #ef4444;
+      --orange: #f97316;
+      --yellow: #eab308;
+      --purple: #a855f7;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; height: 100%; background: var(--bg); color: var(--text);
+      font-family: var(--sans); font-size: 14px; overflow: hidden;
+    }
+    .app {
+      display: grid;
+      grid-template-columns: 340px 1fr;
+      grid-template-rows: 58px 1fr;
+      height: 100vh;
+    }
+    header {
+      grid-column: 1 / -1;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 18px; gap: 14px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 15px; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--green); box-shadow: 0 0 8px var(--green); }
+    .model-pill {
+      font-family: var(--mono); font-size: 11.5px; color: var(--accent);
+      background: rgba(56, 189, 248, 0.1); border: 1px solid rgba(56, 189, 248, 0.28);
+      padding: 4px 10px; border-radius: 999px;
+    }
+    .mode-switch {
+      display: flex; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 3px; gap: 3px;
+    }
+    .mode-btn {
+      background: transparent; color: var(--muted); border: none; padding: 5px 11px;
+      border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: 600; transition: .15s;
+    }
+    .mode-btn.active { background: var(--accent-2); color: #fff; }
+    .mode-btn:hover:not(.active) { color: var(--text); }
+
+    /* Sidebar */
+    aside {
+      background: var(--panel);
+      border-right: 1px solid var(--border);
+      display: flex; flex-direction: column; overflow: hidden;
+    }
+    .side-head {
+      padding: 12px 14px 10px; border-bottom: 1px solid var(--border);
+    }
+    .side-title { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 700; margin-bottom: 8px; }
+    .filters { display: flex; gap: 6px; flex-wrap: wrap; }
+    .fbtn {
+      background: var(--panel-2); color: var(--muted); border: 1px solid var(--border);
+      border-radius: 999px; padding: 3px 10px; font-size: 11.5px; cursor: pointer;
+    }
+    .fbtn.active { background: rgba(56,189,248,.16); color: var(--accent); border-color: var(--accent); }
+    .card-list {
+      flex: 1; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 8px;
+    }
+    .policy-card {
+      background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px;
+      padding: 10px 12px; cursor: pointer; transition: .15s; position: relative;
+    }
+    .policy-card:hover { border-color: var(--accent); transform: translateY(-1px); background: #1c283d; }
+    .policy-card.active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+    .pc-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 5px; }
+    .badge {
+      font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 999px; letter-spacing: .04em;
+    }
+    .b-vuln { background: rgba(239,68,68,.16); color: #fca5a5; border: 1px solid rgba(239,68,68,.35); }
+    .b-hard { background: rgba(34,197,94,.16); color: #86efac; border: 1px solid rgba(34,197,94,.35); }
+    .b-stress { background: rgba(168,85,247,.18); color: #d8b4fe; border: 1px solid rgba(168,85,247,.38); }
+    .pc-tag { font-family: var(--mono); font-size: 10.5px; color: var(--muted); }
+    .pc-title { font-weight: 600; font-size: 13px; margin-bottom: 3px; color: var(--text); }
+    .pc-meta {
+      font-family: var(--mono); font-size: 11px; color: var(--muted);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 6px;
+    }
+    .pc-foot { display: flex; justify-content: space-between; align-items: center; }
+    .pc-len { font-size: 11px; color: var(--muted); }
+    .pc-actions { display: flex; gap: 6px; }
+    .mini-btn {
+      font-size: 11px; padding: 3px 8px; border-radius: 6px; border: 1px solid var(--border);
+      background: var(--bg); color: var(--text); cursor: pointer;
+    }
+    .mini-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .mini-btn.send { background: rgba(99,102,241,.22); border-color: rgba(99,102,241,.5); color: #c7d2fe; }
+
+    /* Main chat area */
+    main {
+      display: flex; flex-direction: column; overflow: hidden; background: var(--bg);
+    }
+    .chat-feed {
+      flex: 1; overflow-y: auto; padding: 18px 22px; display: flex; flex-direction: column; gap: 16px;
+    }
+    .empty-state {
+      margin: auto; max-width: 600px; text-align: center; padding: 28px;
+      background: var(--panel); border: 1px dashed var(--border); border-radius: 14px;
+    }
+    .empty-state h2 { margin: 0 0 8px; font-size: 18px; }
+    .empty-state p { margin: 0; color: var(--muted); line-height: 1.55; }
+
+    .msg-row { display: flex; flex-direction: column; gap: 6px; max-width: 980px; width: 100%; margin: 0 auto; }
+    .msg-user {
+      align-self: flex-end; max-width: 88%;
+      background: #1a2742; border: 1px solid #2b416b; border-radius: 12px 12px 2px 12px;
+      padding: 11px 14px;
+    }
+    .msg-user-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 6px; }
+    .msg-user-op { font-family: var(--mono); font-size: 12px; color: var(--accent); font-weight: 600; }
+    .msg-user-mode { font-size: 10.5px; color: var(--muted); background: rgba(255,255,255,.06); padding: 2px 7px; border-radius: 6px; }
+    .msg-bot {
+      align-self: flex-start; width: 100%;
+      background: var(--panel); border: 1px solid var(--border); border-radius: 12px 12px 12px 2px;
+      padding: 14px 16px;
+    }
+
+    /* Telemetry strip */
+    .telemetry {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+      padding-bottom: 10px; margin-bottom: 12px; border-bottom: 1px solid var(--border);
+      font-family: var(--mono); font-size: 11.5px; color: var(--muted);
+    }
+    .t-chip { background: var(--bg); border: 1px solid var(--border); padding: 3px 8px; border-radius: 6px; }
+    .t-chip b { color: var(--text); }
+    .ctx-bar-wrap { display: flex; align-items: center; gap: 6px; }
+    .ctx-bar { width: 90px; height: 7px; background: #1e293b; border-radius: 99px; overflow: hidden; }
+    .ctx-fill { height: 100%; background: var(--green); transition: width .2s; }
+
+    .summary-box {
+      padding: 10px 12px; border-radius: 8px; margin-bottom: 12px; line-height: 1.45; font-size: 13.5px;
+      background: rgba(56,189,248,.08); border: 1px solid rgba(56,189,248,.25);
+    }
+    .summary-box.clean {
+      background: rgba(34,197,94,.1); border-color: rgba(34,197,94,.35); color: #bbf7d0;
+    }
+
+    .sec-h {
+      font-size: 11.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted);
+      font-weight: 700; margin: 12px 0 6px; display: flex; align-items: center; gap: 8px;
+    }
+    .finding {
+      background: var(--panel-2); border: 1px solid var(--border); border-left: 3px solid var(--accent);
+      border-radius: 8px; padding: 9px 12px; margin-bottom: 8px;
+    }
+    .finding.sev-critical { border-left-color: var(--red); }
+    .finding.sev-high { border-left-color: var(--orange); }
+    .finding.sev-medium { border-left-color: var(--yellow); }
+    .f-top { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin-bottom: 4px; }
+    .sev-pill {
+      font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 4px; text-transform: uppercase;
+    }
+    .sev-critical .sev-pill { background: rgba(239,68,68,.2); color: #fca5a5; }
+    .sev-high .sev-pill { background: rgba(249,115,22,.2); color: #fdba74; }
+    .sev-medium .sev-pill { background: rgba(234,179,8,.2); color: #fde047; }
+    .owasp-pill {
+      font-family: var(--mono); font-size: 10.5px; background: rgba(99,102,241,.2); color: #c7d2fe;
+      padding: 2px 7px; border-radius: 4px;
+    }
+    .f-title { font-weight: 600; color: var(--text); }
+    .f-desc { color: #cbd5e1; font-size: 13px; margin: 3px 0; line-height: 1.45; }
+    .f-rec { color: #86efac; font-size: 12.5px; line-height: 1.4; }
+
+    pre {
+      background: #070b12; border: 1px solid var(--border); border-radius: 8px;
+      padding: 10px 12px; overflow-x: auto; font-family: var(--mono); font-size: 12px;
+      line-height: 1.45; color: #dbeafe; margin: 6px 0; max-height: 320px;
+    }
+    details { margin-top: 8px; }
+    summary { cursor: pointer; color: var(--muted); font-size: 12px; user-select: none; }
+    summary:hover { color: var(--text); }
+
+    .copy-btn {
+      font-size: 11px; padding: 2px 8px; border-radius: 5px; border: 1px solid var(--border);
+      background: var(--bg); color: var(--accent); cursor: pointer;
+    }
+
+    /* Composer */
+    .composer {
+      border-top: 1px solid var(--border); background: var(--panel); padding: 10px 18px 12px;
+    }
+    .comp-toggle-bar {
+      display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; gap: 10px;
+    }
+    .comp-meta-grid {
+      display: grid; grid-template-columns: 90px 1.2fr 1fr 1fr; gap: 6px; margin-bottom: 6px;
+    }
+    .comp-meta-grid.hidden { display: none; }
+    input, select, textarea {
+      background: var(--bg); color: var(--text); border: 1px solid var(--border);
+      border-radius: 7px; padding: 6px 9px; font-size: 12.5px; font-family: var(--sans);
+    }
+    textarea { font-family: var(--mono); font-size: 12px; resize: vertical; width: 100%; line-height: 1.4; }
+    input:focus, textarea:focus, select:focus { outline: none; border-color: var(--accent); }
+    .comp-row { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: end; }
+    .send-btn {
+      background: linear-gradient(135deg, #3b82f6, #6366f1); color: #fff; border: none;
+      border-radius: 8px; padding: 10px 18px; font-weight: 700; cursor: pointer; font-size: 13px;
+      min-width: 115px;
+    }
+    .send-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .spinner {
+      display: inline-block; width: 14px; height: 14px; border: 2px solid rgba(255,255,255,.25);
+      border-top-color: var(--accent); border-radius: 50%; animation: spin .7s linear infinite; vertical-align: middle; margin-right: 6px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .chat-prose { white-space: pre-wrap; line-height: 1.55; color: #e2e8f0; font-size: 13.5px; }
+  </style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand">
+      <span class="dot"></span>
+      <span>APIM 0.5B Security Playground</span>
+      <span id="modelPill" class="model-pill">Loading model...</span>
+    </div>
+    <div style="display:flex; align-items:center; gap:10px;">
+      <div class="mode-switch" title="Choose how requests are evaluated">
+        <button class="mode-btn active" data-mode="hybrid">Hybrid Audit (Prod)</button>
+        <button class="mode-btn" data-mode="slm">0.5B Raw JSON</button>
+        <button class="mode-btn" data-mode="chat">Free-Form Chat</button>
+      </div>
+      <button class="mini-btn" id="clearChatBtn">Clear Chat</button>
+    </div>
+  </header>
+
+  <aside>
+    <div class="side-head">
+      <div class="side-title">Policy Cards (Click to Audit)</div>
+      <div class="filters">
+        <button class="fbtn active" data-filter="ALL">All</button>
+        <button class="fbtn" data-filter="VULNERABLE">Vulnerable</button>
+        <button class="fbtn" data-filter="HARDENED">Hardened</button>
+        <button class="fbtn" data-filter="STRESS TEST">Long XML</button>
+      </div>
+    </div>
+    <div id="cardList" class="card-list"></div>
+  </aside>
+
+  <main>
+    <div id="chatFeed" class="chat-feed">
+      <div class="empty-state" id="emptyState">
+        <h2>Test Your Fine-Tuned 0.5B APIM Auditor Live</h2>
+        <p>
+          Click any <b>Policy Card</b> on the left to send it straight to
+          <code>apim-auditor-0.5b-v3-orpo-imatrix-q5_k_m.gguf</code>, or click <b>Edit</b> on a card
+          (or paste your own APIM XML below) to test custom policies and long context lengths up to <b>4,096 tokens</b>.
+        </p>
+      </div>
+    </div>
+
+    <div class="composer">
+      <div class="comp-toggle-bar">
+        <div style="display:flex; align-items:center; gap:10px;">
+          <button class="mini-btn" id="toggleMetaBtn">+ OpenAPI Metadata</button>
+          <span id="liveSizeBadge" style="font-family:var(--mono); font-size:11.5px; color:var(--muted);">XML: 0 chars (~0 est. tokens)</span>
+        </div>
+        <span style="font-size:11.5px; color:var(--muted);">Tip: Ctrl+Enter to send</span>
+      </div>
+
+      <div id="metaGrid" class="comp-meta-grid hidden">
+        <select id="inpMethod">
+          <option>GET</option><option selected>POST</option><option>PATCH</option><option>PUT</option><option>DELETE</option>
+        </select>
+        <input id="inpPath" placeholder="Path e.g. /v2/orders/{orderId}" value="/v2/custom/endpoint" />
+        <input id="inpReqFields" placeholder="Request fields (csv)" />
+        <input id="inpRespFields" placeholder="Response fields (csv)" />
+        <input id="inpOpId" placeholder="operationId" value="customAuditOp" />
+        <input id="inpScopes" placeholder="OAuth scopes (csv)" />
+        <input id="inpPathParams" placeholder="Path params (csv)" />
+        <input id="inpQueryParams" placeholder="Query params (csv)" />
+      </div>
+
+      <div style="margin-bottom:6px;">
+        <input id="inpQuestion" style="width:100%;" placeholder="Optional question / focus (or free-form chat prompt in Chat mode)..." />
+      </div>
+      <div class="comp-row">
+        <textarea id="inpXml" rows="4" placeholder="Paste Azure APIM <policies>...</policies> XML here, or click any Policy Card on the left..."></textarea>
+        <button id="sendBtn" class="send-btn">Audit Policy</button>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script>
+  let allCards = [];
+  let activeMode = "hybrid";
+  let activeFilter = "ALL";
+  let busy = false;
+  let serverCtxSize = 4096;
+
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+
+  async function init() {
+    const res = await fetch("/api/cards");
+    const data = await res.json();
+    allCards = data.cards || [];
+    serverCtxSize = data.ctx_size || 4096;
+    $("modelPill").textContent = `${data.model} (${data.model_mb} MB · ctx ${serverCtxSize})`;
+    renderCards();
+  }
+
+  function renderCards() {
+    const list = $("cardList");
+    list.innerHTML = "";
+    const filtered = allCards.filter((c) => activeFilter === "ALL" || c.badge === activeFilter);
+    for (const c of filtered) {
+      const bCls = c.badge === "HARDENED" ? "b-hard" : c.badge === "STRESS TEST" ? "b-stress" : "b-vuln";
+      const el = document.createElement("div");
+      el.className = "policy-card";
+      el.innerHTML = `
+        <div class="pc-top">
+          <span class="badge ${bCls}">${esc(c.badge)}</span>
+          <span class="pc-tag">${esc(c.tag)}</span>
+        </div>
+        <div class="pc-title">${esc(c.title)}</div>
+        <div class="pc-meta">${esc(c.method)} ${esc(c.path)}</div>
+        <div class="pc-foot">
+          <span class="pc-len">${esc(c.length_label)}</span>
+          <div class="pc-actions">
+            <button class="mini-btn edit-btn" type="button">Edit</button>
+            <button class="mini-btn send send-card-btn" type="button">Send &rarr;</button>
+          </div>
+        </div>
+      `;
+      el.addEventListener("click", (e) => {
+        if (e.target.closest(".edit-btn")) {
+          loadCardIntoComposer(c);
+          return;
+        }
+        loadCardIntoComposer(c);
+        runAudit(cardToPayload(c), c.title);
+      });
+      list.appendChild(el);
+    }
+  }
+
+  function loadCardIntoComposer(c) {
+    $("inpMethod").value = c.method || "POST";
+    $("inpPath").value = c.path || "";
+    $("inpOpId").value = c.operation_id || "";
+    $("inpReqFields").value = (c.request_fields || []).join(", ");
+    $("inpRespFields").value = (c.response_fields || []).join(", ");
+    $("inpScopes").value = (c.scopes || []).join(", ");
+    $("inpPathParams").value = (c.path_params || []).join(", ");
+    $("inpQueryParams").value = (c.query_params || []).join(", ");
+    $("inpXml").value = c.xml || "";
+    $("inpQuestion").value = "";
+    updateXmlCounter();
+  }
+
+  function cardToPayload(c) {
+    return {
+      mode: activeMode,
+      method: c.method,
+      path: c.path,
+      operation_id: c.operation_id,
+      summary: c.summary,
+      path_params: c.path_params,
+      query_params: c.query_params,
+      request_fields: c.request_fields,
+      response_fields: c.response_fields,
+      sensitive_hints: c.sensitive_hints,
+      scopes: c.scopes,
+      additional_properties: c.additional_properties,
+      xml: c.xml,
+      question: $("inpQuestion").value.trim(),
+    };
+  }
+
+  function composerToPayload() {
+    return {
+      mode: activeMode,
+      method: $("inpMethod").value,
+      path: $("inpPath").value.trim() || "/v2/custom",
+      operation_id: $("inpOpId").value.trim() || "customOp",
+      summary: "Custom APIM policy audit",
+      path_params: $("inpPathParams").value,
+      query_params: $("inpQueryParams").value,
+      request_fields: $("inpReqFields").value,
+      response_fields: $("inpRespFields").value,
+      sensitive_hints: "",
+      scopes: $("inpScopes").value,
+      additional_properties: false,
+      xml: $("inpXml").value,
+      question: $("inpQuestion").value.trim(),
+    };
+  }
+
+  function updateXmlCounter() {
+    const chars = $("inpXml").value.length;
+    const estTok = Math.round(chars / 3.6);
+    $("liveSizeBadge").textContent = `XML: ${chars.toLocaleString()} chars (~${estTok.toLocaleString()} est. XML tokens / ${serverCtxSize} ctx)`;
+  }
+
+  async function runAudit(payload, label) {
+    if (busy) return;
+    if (!payload.xml.trim() && !payload.question.trim()) return;
+
+    const empty = $("emptyState");
+    if (empty) empty.remove();
+
+    busy = true;
+    $("sendBtn").disabled = true;
+
+    const feed = $("chatFeed");
+    const row = document.createElement("div");
+    row.className = "msg-row";
+
+    const modeLabel = payload.mode === "hybrid" ? "Hybrid Audit" : payload.mode === "slm" ? "0.5B Raw JSON" : "Free-Form Chat";
+    row.innerHTML = `
+      <div class="msg-user">
+        <div class="msg-user-head">
+          <span class="msg-user-op">${esc(label || (payload.method + " " + payload.path))}</span>
+          <span class="msg-user-mode">${esc(modeLabel)} · ${payload.xml.length.toLocaleString()} chars XML</span>
+        </div>
+        ${payload.question ? `<div style="margin-bottom:6px;">${esc(payload.question)}</div>` : ""}
+        ${payload.xml.trim() ? `<details><summary>Inspect submitted APIM Policy XML (${payload.xml.split("\n").length} lines)</summary><pre>${esc(payload.xml)}</pre></details>` : ""}
+      </div>
+      <div class="msg-bot">
+        <span class="spinner"></span> Running <b>0.5B</b> local CPU inference (${esc(modeLabel)})...
+      </div>
+    `;
+    feed.appendChild(row);
+    feed.scrollTop = feed.scrollHeight;
+
+    const botEl = row.querySelector(".msg-bot");
+    try {
+      const resp = await fetch("/api/audit", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await resp.json();
+      if (!resp.ok || data.error) {
+        botEl.innerHTML = `<div style="color:#fca5a5;"><b>Error:</b> ${esc(data.error || resp.statusText)}</div>`;
+      } else {
+        botEl.innerHTML = renderBotResponse(data);
+        bindCopyButtons(botEl);
+      }
+    } catch (err) {
+      botEl.innerHTML = `<div style="color:#fca5a5;"><b>Request failed:</b> ${esc(err.message)}</div>`;
+    } finally {
+      busy = false;
+      $("sendBtn").disabled = false;
+      feed.scrollTop = feed.scrollHeight;
+    }
+  }
+
+  function renderTelemetry(t, xmlChars) {
+    const pct = Math.min(100, Math.round(((t.total_tokens || 0) / (t.ctx_size || 4096)) * 100));
+    const fillColor = pct > 85 ? "#ef4444" : pct > 60 ? "#eab308" : "#22c55e";
+    return `
+      <div class="telemetry">
+        <span class="t-chip">Prompt: <b>${t.prompt_tokens}</b> tok</span>
+        <span class="t-chip">Reply: <b>${t.completion_tokens}</b> tok</span>
+        <span class="t-chip">Latency: <b>${t.latency_sec}s</b></span>
+        ${t.tokens_per_sec ? `<span class="t-chip">Speed: <b>${t.tokens_per_sec} tok/s</b></span>` : ""}
+        <span class="t-chip">XML: <b>${xmlChars.toLocaleString()}</b> chars</span>
+        <span class="ctx-bar-wrap" title="Context window usage (${t.total_tokens} / ${t.ctx_size} tokens)">
+          <span>Ctx ${pct}%</span>
+          <span class="ctx-bar"><span class="ctx-fill" style="width:${pct}%; background:${fillColor};"></span></span>
+        </span>
+      </div>
+    `;
+  }
+
+  function renderBotResponse(d) {
+    let html = renderTelemetry(d.telemetry || {}, d.xml_chars || 0);
+
+    if (d.mode === "chat") {
+      html += `<div class="chat-prose">${esc(d.chat_reply)}</div>`;
+      return html;
+    }
+
+    const totalIssues = (d.deterministic_findings?.length || 0) + (d.slm_threats?.length || 0);
+    const isClean = totalIssues === 0;
+    html += `
+      <div class="summary-box ${isClean ? "clean" : ""}">
+        <b>${isClean ? "HARDENED (0 Findings)" : `AUDIT SUMMARY (${totalIssues} finding${totalIssues > 1 ? "s" : ""})`}</b>:
+        ${esc(d.priority_summary || (isClean ? "No exploitable vulnerabilities detected." : ""))}
+        ${d.recommended_rate_limit_rpm ? ` <span class="owasp-pill">Recommended Limit: ${d.recommended_rate_limit_rpm} RPM</span>` : ""}
+      </div>
+    `;
+
+    if (d.parse_error) {
+      html += `<div style="color:#fca5a5; margin-bottom:8px;"><b>JSON Parse Note:</b> ${esc(d.parse_error)}</div>`;
+    }
+
+    // 0.5B SLM Contextual Threats
+    html += `<div class="sec-h">0.5B SLM Contextual Threats (${d.slm_threats?.length || 0})</div>`;
+    if (d.slm_threats && d.slm_threats.length) {
+      for (const th of d.slm_threats) {
+        html += `
+          <div class="finding sev-${esc(th.severity)}">
+            <div class="f-top">
+              <span class="sev-pill">${esc(th.severity)}</span>
+              <span class="owasp-pill">${esc(th.owasp_api)}</span>
+              <span class="f-title">${esc(th.title)}</span>
+            </div>
+            <div class="f-desc">${esc(th.description)}</div>
+            <div class="f-rec"><b>Fix:</b> ${esc(th.recommendation)}</div>
+          </div>
+        `;
+      }
+    } else {
+      html += `<div style="color:var(--muted); font-size:12.5px; margin-bottom:8px;">None — 0.5B model reported 0 contextual threats.</div>`;
+    }
+
+    // Deterministic Findings (Hybrid Mode)
+    if (d.mode === "hybrid" && d.deterministic_findings && d.deterministic_findings.length) {
+      html += `<div class="sec-h">Deterministic APIM AST Rules (${d.deterministic_findings.length})</div>`;
+      for (const f of d.deterministic_findings) {
+        html += `
+          <div class="finding sev-${esc(f.severity)}">
+            <div class="f-top">
+              <span class="sev-pill">${esc(f.severity)}</span>
+              <span class="owasp-pill">${esc(f.rule_id)} · ${esc(f.owasp_api)}</span>
+              <span class="f-title">${esc(f.title)}</span>
+            </div>
+            <div class="f-desc">${esc(f.description)}</div>
+          </div>
+        `;
+      }
+    }
+
+    // Validated XML Remediation
+    if (d.remediation_xml) {
+      const vBadge = d.remediation_xml_valid
+        ? `<span class="badge b-hard">APIM XML VALID</span>`
+        : `<span class="badge b-vuln">XML WARNING</span>`;
+      html += `
+        <div class="sec-h">
+          <span>Synthesized Azure APIM Remediation XML</span>
+          ${vBadge}
+          <button class="copy-btn" type="button" data-copy-target="xml">Copy XML</button>
+        </div>
+        <pre class="copy-xml-src">${esc(d.remediation_xml)}</pre>
+      `;
+    }
+
+    html += `
+      <details>
+        <summary>Inspect Raw 0.5B JSON Response &amp; Exact Prompt Sent</summary>
+        <div class="sec-h">Raw 0.5B JSON</div>
+        <pre>${esc(d.raw_slm_json)}</pre>
+        <div class="sec-h">Compact Prompt Sent to 0.5B</div>
+        <pre>${esc(d.prompt_sent)}</pre>
+      </details>
+    `;
+    return html;
+  }
+
+  function bindCopyButtons(container) {
+    for (const btn of container.querySelectorAll(".copy-btn")) {
+      btn.addEventListener("click", async () => {
+        const pre = container.querySelector(".copy-xml-src");
+        if (!pre) return;
+        await navigator.clipboard.writeText(pre.textContent);
+        btn.textContent = "Copied!";
+        setTimeout(() => (btn.textContent = "Copy XML"), 1500);
+      });
+    }
+  }
+
+  // Event bindings
+  document.querySelectorAll(".mode-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".mode-btn").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      activeMode = btn.dataset.mode;
+      $("sendBtn").textContent = activeMode === "chat" ? "Send Chat" : "Audit Policy";
+    });
+  });
+
+  document.querySelectorAll(".fbtn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".fbtn").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      activeFilter = btn.dataset.filter;
+      renderCards();
+    });
+  });
+
+  $("toggleMetaBtn").addEventListener("click", () => {
+    const g = $("metaGrid");
+    g.classList.toggle("hidden");
+    $("toggleMetaBtn").textContent = g.classList.contains("hidden") ? "+ OpenAPI Metadata" : "- Hide Metadata";
+  });
+
+  $("clearChatBtn").addEventListener("click", () => {
+    $("chatFeed").innerHTML = "";
+  });
+
+  $("inpXml").addEventListener("input", updateXmlCounter);
+  $("sendBtn").addEventListener("click", () => runAudit(composerToPayload()));
+  $("inpXml").addEventListener("keydown", (e) => {
+    if (e.ctrlKey && e.key === "Enter") runAudit(composerToPayload());
+  });
+  $("inpQuestion").addEventListener("keydown", (e) => {
+    if (e.key === "Enter") runAudit(composerToPayload());
+  });
+
+  init();
+</script>
+</body>
+</html>

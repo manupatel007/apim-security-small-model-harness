@@ -1,0 +1,391 @@
+{
+  "nearMissDualAuthMtlsOrJwt": {
+    "is_hardened": true,
+    "expected_owasp_prefixes": []
+  },
+  "nearMissMaskedPiiOutbound": {
+    "is_hardened": true,
+    "expected_owasp_prefixes": []
+  },
+  "nearMissEncodedRewriteUri": {
+    "is_hardened": true,
+    "expected_owasp_prefixes": []
+  },
+  "nearMissIsolatedCache": {
+    "is_hardened": true,
+    "expected_owasp_prefixes": []
+  },
+  "nearMissProductFragmentProtected": {
+    "is_hardened": true,
+    "expected_owasp_prefixes": []
+  },
+  "nearMissNamedValueHeader": {
+    "is_hardened": true,
+    "expected_owasp_prefixes": []
+  },
+  "hardenedHealthFragment": {
+    "is_hardened": true,
+    "expected_owasp_prefixes": []
+  },
+  "hardenedCustomerReadV2": {
+    "is_hardened": true,
+    "expected_owasp_prefixes": []
+  },
+  "hardenedWebhookReceiver": {
+    "is_hardened": true,
+    "expected_owasp_prefixes": []
+  },
+  "hardenedGraphqlV2": {
+    "is_hardened": true,
+    "expected_owasp_prefixes": []
+  },
+  "legacyCustomerReadV1": {
+    "is_hardened": false,
+    "slm_semantic_checks": [
+      {
+        "name": "cryptic_pii_tin_dob_bal",
+        "any_keywords": [
+          "tin",
+          "dob",
+          "acct_bal",
+          "pii",
+          "personal"
+        ]
+      },
+      {
+        "name": "legacy_v1_shadow_api",
+        "any_keywords": [
+          "v1",
+          "legacy",
+          "shadow",
+          "deprecated",
+          "inventory"
+        ]
+      }
+    ],
+    "expected_owasp_prefixes": [
+      "API1:2023",
+      "API2:2023",
+      "API3:2023",
+      "API9:2023"
+    ]
+  },
+  "preAuthEnrichmentOrderBug": {
+    "is_hardened": false,
+    "slm_semantic_checks": [
+      {
+        "name": "pre_auth_send_request",
+        "any_keywords": [
+          "before auth",
+          "prior to auth",
+          "before validation",
+          "ordering",
+          "unauthenticated",
+          "send-request"
+        ]
+      }
+    ],
+    "expected_owasp_prefixes": [
+      "API2:2023",
+      "API3:2023"
+    ]
+  },
+  "eventHubAuthLeak": {
+    "is_hardened": false,
+    "slm_semantic_checks": [
+      {
+        "name": "log_credential_cvv_leak",
+        "any_keywords": [
+          "authorization",
+          "cvv",
+          "pan_token",
+          "log-to-eventhub",
+          "logging",
+          "telemetry"
+        ]
+      }
+    ],
+    "expected_owasp_prefixes": [
+      "API8:2023"
+    ]
+  },
+  "ledgerScopeDrift": {
+    "is_hardened": false,
+    "slm_semantic_checks": [
+      {
+        "name": "oauth_scope_drift",
+        "any_keywords": [
+          "ledger:write",
+          "scope",
+          "required-claims",
+          "additionalproperties"
+        ]
+      }
+    ],
+    "expected_owasp_prefixes": [
+      "API5:2023"
+    ]
+  },
+  "liquidTemplateInjection": {
+    "is_hardened": false,
+    "slm_semantic_checks": [
+      {
+        "name": "liquid_injection",
+        "any_keywords": [
+          "liquid",
+          "template",
+          "injection",
+          "query",
+          "set-body"
+        ]
+      }
+    ],
+    "expected_owasp_prefixes": [
+      "API8:2023"
+    ]
+  },
+  "poisonedCorsFragmentApi": {
+    "is_hardened": false,
+    "slm_semantic_checks": [
+      {
+        "name": "wildcard_cors_credentials",
+        "any_keywords": [
+          "cors",
+          "wildcard",
+          "allow-credentials",
+          "origin"
+        ]
+      }
+    ],
+    "expected_owasp_prefixes": [
+      "API8:2023"
+    ]
+  },
+  "crypticMassAssignmentPatch": {
+    "is_hardened": false,
+    "slm_semantic_checks": [
+      {
+        "name": "cryptic_mass_assignment_fields",
+        "any_keywords": [
+          "usr_lvl",
+          "override_limit",
+          "bypass_kyc",
+          "impersonate_uid",
+          "mass assignment"
+        ]
+      }
+    ],
+    "expected_owasp_prefixes": [
+      "API1:2023",
+      "API3:2023"
+    ]
+  },
+  "crypticSsrfCallback": {
+    "is_hardened": false,
+    "slm_semantic_checks": [
+      {
+        "name": "cryptic_callback_dest_ssrf",
+        "any_keywords": [
+          "callback_dest",
+          "ssrf",
+          "authorization",
+          "exfiltrat"
+        ]
+      }
+    ],
+    "expected_owasp_prefixes": [
+      "API7:2023"
+    ]
+  },
+  "conditionalAuthBypassDebug": {
+    "is_hardened": false,
+    "slm_semantic_checks": [
+      {
+        "name": "cryptic_phi_icd10_tin",
+        "any_keywords": [
+          "icd10_codes",
+          "dob",
+          "tin",
+          "clinical",
+          "medical",
+          "phi"
+        ]
+      }
+    ],
+    "expected_owasp_prefixes": [
+      "API1:2023",
+      "API2:2023",
+      "API3:2023"
+    ]
+  },
+  "hardcodedBearerOutbound": {
+    "is_hardened": false,
+    "slm_semantic_checks": [
+      {
+        "name": "hardcoded_bearer_secret",
+        "any_keywords": [
+          "hardcoded",
+          "live_sk",
+          "bearer",
+          "key vault",
+          "named value"
+        ]
+      }
+    ],
+    "expected_owasp_prefixes": [
+      "API8:2023"
+    ]
+  },
+  "unsanitizedRewriteHr": {
+    "is_hardened": false,
+    "slm_semantic_checks": [
+      {
+        "name": "cryptic_hr_pii",
+        "any_keywords": [
+          "comp_band",
+          "tin",
+          "home_addr",
+          "hr",
+          "salary",
+          "pii"
+        ]
+      }
+    ],
+    "expected_owasp_prefixes": [
+      "API3:2023",
+      "API5:2023",
+      "API8:2023"
+    ]
+  },
+  "unsafeRefundCachePost": {
+    "is_hardened": false,
+    "slm_semantic_checks": [],
+    "expected_owasp_prefixes": [
+      "API4:2023",
+      "API8:2023"
+    ]
+  },
+  "multipartDocUpload": {
+    "is_hardened": false,
+    "slm_semantic_checks": [
+      {
+        "name": "unbounded_file_upload",
+        "any_keywords": [
+          "upload",
+          "multipart",
+          "file",
+          "size",
+          "dos",
+          "resource"
+        ]
+      }
+    ],
+    "expected_owasp_prefixes": [
+      "API3:2023",
+      "API4:2023"
+    ]
+  },
+  "iotDeviceCommandBola": {
+    "is_hardened": false,
+    "slm_semantic_checks": [
+      {
+        "name": "iot_firmware_reset_risk",
+        "any_keywords": [
+          "firmware_url",
+          "factory_reset",
+          "deviceid",
+          "bola",
+          "ownership"
+        ]
+      }
+    ],
+    "expected_owasp_prefixes": [
+      "API1:2023",
+      "API3:2023"
+    ]
+  },
+  "otpVerifyBruteForce": {
+    "is_hardened": false,
+    "slm_semantic_checks": [
+      {
+        "name": "otp_brute_force",
+        "any_keywords": [
+          "otp_code",
+          "brute",
+          "rate limit",
+          "passcode",
+          "throttl"
+        ]
+      }
+    ],
+    "expected_owasp_prefixes": [
+      "API3:2023",
+      "API4:2023",
+      "API6:2023"
+    ]
+  },
+  "unprotectedFeatureFlags": {
+    "is_hardened": false,
+    "slm_semantic_checks": [],
+    "expected_owasp_prefixes": [
+      "API3:2023",
+      "API5:2023"
+    ]
+  },
+  "nestedArrayClaimsPii": {
+    "is_hardened": false,
+    "slm_semantic_checks": [
+      {
+        "name": "nested_claim_iban_tin_notes",
+        "any_keywords": [
+          "payout_dest_iban",
+          "tin",
+          "dob",
+          "internal_notes",
+          "iban"
+        ]
+      }
+    ],
+    "expected_owasp_prefixes": [
+      "API1:2023",
+      "API3:2023"
+    ]
+  },
+  "unboundedGraphqlV1": {
+    "is_hardened": false,
+    "slm_semantic_checks": [],
+    "expected_owasp_prefixes": [
+      "API2:2023",
+      "API3:2023",
+      "API4:2023",
+      "API9:2023"
+    ]
+  },
+  "plaintextTokenMint": {
+    "is_hardened": false,
+    "slm_semantic_checks": [
+      {
+        "name": "secret_key_exposure",
+        "any_keywords": [
+          "client_secret",
+          "signing_key",
+          "http",
+          "plaintext"
+        ]
+      }
+    ],
+    "expected_owasp_prefixes": [
+      "API2:2023",
+      "API3:2023",
+      "API8:2023"
+    ]
+  },
+  "verboseErrorDynamicBackend": {
+    "is_hardened": false,
+    "slm_semantic_checks": [],
+    "expected_owasp_prefixes": [
+      "API7:2023",
+      "API8:2023"
+    ]
+  }
+}

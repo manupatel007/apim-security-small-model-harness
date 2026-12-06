@@ -1,0 +1,18 @@
+<policies>
+  <inbound>
+    <base />
+    <set-header name="X-Internal-Api-Key" exists-action="override">
+      <value>sk-prod-hardcoded-99481</value>
+    </set-header>
+    <set-backend-service base-url="https://graphql.internal.contoso-enterprise.com/graphql" />
+  </inbound>
+  <backend>
+    <base />
+  </backend>
+  <outbound>
+    <base />
+  </outbound>
+  <on-error>
+    <base />
+  </on-error>
+</policies>

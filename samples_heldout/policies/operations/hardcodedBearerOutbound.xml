@@ -1,0 +1,11 @@
+<policies>
+  <inbound>
+    <base />
+    <set-header name="Authorization" exists-action="override">
+      <value>Bearer live_sk_9928172635</value>
+    </set-header>
+  </inbound>
+  <backend><base /></backend>
+  <outbound><base /></outbound>
+  <on-error><base /></on-error>
+</policies>

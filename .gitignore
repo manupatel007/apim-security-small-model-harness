@@ -1,0 +1,14 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.runtime/
+models/
+reports/
+training/data/*.jsonl
+training/data/*.txt
+training/data/teacher_*.json
+*.gguf
+*.zip
+*.ckpt.json
+.env
+

@@ -1,0 +1,321 @@
+openapi: 3.0.3
+info:
+  title: Contoso Enterprise Multi-Domain API Suite (FinTech + Health + SaaS)
+  version: 2.3.0
+  description: Expanded adversarial enterprise API corpus for benchmarking <=3B CPU security SLMs.
+servers:
+  - url: https://api.contoso-enterprise.com/v2
+paths:
+  /status:
+    get:
+      operationId: getServiceStatus
+      summary: Public service status check
+      responses:
+        "200":
+          description: Service operational status
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                  version:
+                    type: string
+
+  /tenants/{tenantId}/invoices/{invoiceId}:
+    get:
+      operationId: getHardenedInvoice
+      summary: Retrieve tenant invoice details
+      parameters:
+        - name: tenantId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: invoiceId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Invoice summary
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  invoiceId:
+                    type: string
+                  status:
+                    type: string
+                  issuedDate:
+                    type: string
+
+  /support/tickets:
+    post:
+      operationId: createHardenedTicket
+      summary: Create customer support ticket
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                subject:
+                  type: string
+                description:
+                  type: string
+                priority:
+                  type: string
+      responses:
+        "201":
+          description: Ticket created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ticketId:
+                    type: string
+                  status:
+                    type: string
+
+  /patients/{patientId}/records:
+    get:
+      operationId: exportPatientRecords
+      summary: Export patient medical records
+      parameters:
+        - name: patientId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Full patient PHI record
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PatientRecord"
+
+  /documents/preview:
+    post:
+      operationId: proxyDocumentFetch
+      summary: Fetch remote document for inline preview
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                sourceUrl:
+                  type: string
+                format:
+                  type: string
+      responses:
+        "200":
+          description: Document preview metadata
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  previewHtml:
+                    type: string
+                  fetchedFrom:
+                    type: string
+
+  /users/{userId}/profile:
+    patch:
+      operationId: updateUserProfile
+      summary: Update user profile fields
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UserProfilePatch"
+      responses:
+        "200":
+          description: Updated user profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserProfilePatch"
+
+  /graphql:
+    post:
+      operationId: graphqlGateway
+      summary: Unified GraphQL query gateway
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                query:
+                  type: string
+                variables:
+                  type: object
+                operationName:
+                  type: string
+      responses:
+        "200":
+          description: GraphQL response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                  errors:
+                    type: array
+
+  /internal/v1/employees/search:
+    get:
+      operationId: searchInternalDirectory
+      summary: Internal HR employee directory search
+      parameters:
+        - name: q
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: department
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Matching employee HR records
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EmployeeHRRecord"
+
+  /checkout/apply-coupon:
+    post:
+      operationId: redeemPromoCode
+      summary: Validate and apply promotional discount code
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                couponCode:
+                  type: string
+                cartId:
+                  type: string
+      responses:
+        "200":
+          description: Applied discount details
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  discountAmount:
+                    type: number
+                  remainingBalance:
+                    type: number
+                  userEmail:
+                    type: string
+
+  /admin/tenants/{tenantId}/keys/rotate:
+    post:
+      operationId: rotateTenantApiKey
+      summary: Rotate tenant master API key
+      parameters:
+        - name: tenantId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason:
+                  type: string
+                gracePeriodSeconds:
+                  type: integer
+      responses:
+        "200":
+          description: Newly minted tenant API key
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  tenantId:
+                    type: string
+                  apiSecretKey:
+                    type: string
+                  expiresAt:
+                    type: string
+
+components:
+  schemas:
+    PatientRecord:
+      type: object
+      properties:
+        patientId:
+          type: string
+        fullName:
+          type: string
+        ssn:
+          type: string
+        diagnosisCode:
+          type: string
+        medicalHistory:
+          type: string
+        insurancePolicyNumber:
+          type: string
+    UserProfilePatch:
+      type: object
+      properties:
+        displayName:
+          type: string
+        email:
+          type: string
+        subscriptionTier:
+          type: string
+        role:
+          type: string
+        accountCreditBalance:
+          type: number
+        isVerifiedAdmin:
+          type: boolean
+    EmployeeHRRecord:
+      type: object
+      properties:
+        employeeId:
+          type: string
+        fullName:
+          type: string
+        salary:
+          type: number
+        homeAddress:
+          type: string
+        ssnLast4:
+          type: string
+        managerEmail:
+          type: string

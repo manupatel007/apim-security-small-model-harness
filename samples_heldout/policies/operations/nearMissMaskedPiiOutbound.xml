@@ -1,0 +1,17 @@
+<policies>
+  <inbound>
+    <base />
+  </inbound>
+  <backend><base /></backend>
+  <outbound>
+    <base />
+    <set-body>@{
+      var obj = context.Response.Body.As&lt;JObject&gt;();
+      var tin = (string)obj["tin"] ?? "";
+      obj["tin"] = tin.Length &gt;= 4 ? "***-**-" + tin.Substring(tin.Length - 4) : "REDACTED";
+      obj.Remove("dob");
+      return obj.ToString();
+    }</set-body>
+  </outbound>
+  <on-error><base /></on-error>
+</policies>

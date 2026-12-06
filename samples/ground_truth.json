@@ -1,0 +1,29 @@
+{
+  "description": "Labeled ground truth for benchmarking <=2B SLM + deterministic Azure APIM security auditing",
+  "operations": {
+    "getHealth": {
+      "is_hardened": true,
+      "expected_owasp_codes": []
+    },
+    "getAccount": {
+      "is_hardened": false,
+      "expected_owasp_codes": ["API1:2023", "API4:2023", "API8:2023"]
+    },
+    "createTransfer": {
+      "is_hardened": false,
+      "expected_owasp_codes": ["API2:2023", "API3:2023", "API4:2023", "API8:2023"]
+    },
+    "getAdminAuditLogs": {
+      "is_hardened": false,
+      "expected_owasp_codes": ["API2:2023", "API4:2023", "API5:2023", "API8:2023"]
+    },
+    "dispatchWebhook": {
+      "is_hardened": false,
+      "expected_owasp_codes": ["API3:2023", "API4:2023", "API7:2023", "API8:2023"]
+    },
+    "getOrderHardened": {
+      "is_hardened": true,
+      "expected_owasp_codes": []
+    }
+  }
+}

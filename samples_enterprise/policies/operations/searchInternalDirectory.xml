@@ -1,0 +1,17 @@
+<policies>
+  <inbound>
+    <base />
+    <rate-limit-by-key calls="120" renewal-period="60" counter-key="@(context.Request.IpAddress)" />
+    <rewrite-uri template="@(&quot;/hr/v1/query?filter=&quot; + context.Request.Url.Query.GetValueOrDefault(&quot;q&quot;, &quot;&quot;))" />
+    <set-backend-service base-url="https://hr-directory.internal.contoso-enterprise.com" />
+  </inbound>
+  <backend>
+    <base />
+  </backend>
+  <outbound>
+    <base />
+  </outbound>
+  <on-error>
+    <base />
+  </on-error>
+</policies>

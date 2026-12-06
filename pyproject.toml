@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "apim-slm-auditor"
+version = "0.1.0"
+description = "CPU-friendly (<=2B SLM + deterministic) OpenAPI & Azure APIM policy threat modeler and security auditor"
+requires-python = ">=3.10"
+dependencies = [
+    "httpx>=0.27.0",
+    "pydantic>=2.7.0",
+    "PyYAML>=6.0.0",
+]
+
+[project.scripts]
+apim-auditor = "apim_auditor.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]

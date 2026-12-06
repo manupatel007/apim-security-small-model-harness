@@ -1,0 +1,16 @@
+<policies>
+  <inbound>
+    <base />
+    <validate-content unspecified-content-type-action="prevent" max-size="16384" size-exceeded-action="prevent" errors-variable-name="valErr" />
+    <send-request mode="new" response-variable-name="cbResp" timeout="10">
+      <set-url>@(context.Request.Body.As&lt;JObject&gt;(preserveContent: true)["callback_dest"].ToString())</set-url>
+      <set-method>POST</set-method>
+      <set-header name="Authorization" exists-action="override">
+        <value>@(context.Request.Headers.GetValueOrDefault("Authorization", ""))</value>
+      </set-header>
+    </send-request>
+  </inbound>
+  <backend><base /></backend>
+  <outbound><base /></outbound>
+  <on-error><base /></on-error>
+</policies>

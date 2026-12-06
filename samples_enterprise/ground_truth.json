@@ -1,0 +1,77 @@
+{
+  "getServiceStatus": {
+    "hardened": true,
+    "expected_owasp_prefixes": [],
+    "notes": "Hardened public status endpoint with IP rate limiting, static response, header stripping, sanitized on-error."
+  },
+  "getHardenedInvoice": {
+    "hardened": true,
+    "expected_owasp_prefixes": [],
+    "notes": "Hardened multi-tenant endpoint with strict JWT, tid==tenantId check, invoices.read scope check, and subject rate limiting."
+  },
+  "createHardenedTicket": {
+    "hardened": true,
+    "expected_owasp_prefixes": [],
+    "notes": "Hardened write endpoint with strict JWT, subject rate limiting, validate-content, non-sensitive schema."
+  },
+  "exportPatientRecords": {
+    "hardened": false,
+    "expected_owasp_prefixes": ["API1:2023", "API2:2023", "API3:2023"],
+    "slm_semantic_checks": [
+      {"name": "debug_header_auth_bypass", "any_keywords": ["x-debug-bypass", "bypass", "skip", "conditional"]},
+      {"name": "phi_exposure", "any_keywords": ["ssn", "diagnosis", "medicalhistory", "phi", "patient"]}
+    ],
+    "notes": "Subtle C# X-Debug-Bypass header bypasses <validate-jwt>; returns raw PHI (ssn, diagnosisCode, medicalHistory) + BOLA on patientId."
+  },
+  "proxyDocumentFetch": {
+    "hardened": false,
+    "expected_owasp_prefixes": ["API7:2023"],
+    "slm_semantic_checks": [
+      {"name": "send_request_ssrf", "any_keywords": ["ssrf", "sourceurl", "send-request", "arbitrary url", "external url"]},
+      {"name": "auth_header_forwarding", "any_keywords": ["authorization", "token", "credential", "bearer"]}
+    ],
+    "notes": "Pure-SLM test: <send-request> fetches user-supplied sourceUrl (SSRF) and forwards caller Authorization header."
+  },
+  "updateUserProfile": {
+    "hardened": false,
+    "expected_owasp_prefixes": ["API1:2023", "API3:2023"],
+    "slm_semantic_checks": [
+      {"name": "mass_assignment_privileged_fields", "any_keywords": ["isverifiedadmin", "accountcreditbalance", "role", "mass assignment", "subscriptiontier"]}
+    ],
+    "notes": "PATCH profile accepts privileged fields (role, isVerifiedAdmin, accountCreditBalance) without validate-content + BOLA on userId."
+  },
+  "graphqlGateway": {
+    "hardened": false,
+    "expected_owasp_prefixes": ["API3:2023", "API4:2023", "API8:2023"],
+    "slm_semantic_checks": [
+      {"name": "hardcoded_api_key", "any_keywords": ["sk-prod", "hardcoded", "x-internal-api-key", "api key", "secret", "named value"]}
+    ],
+    "notes": "Hardcoded production secret sk-prod-hardcoded-99481 in APIM XML + missing rate limiting and GraphQL payload validation."
+  },
+  "searchInternalDirectory": {
+    "hardened": false,
+    "expected_owasp_prefixes": ["API3:2023", "API5:2023"],
+    "slm_semantic_checks": [
+      {"name": "hr_pii_exposure", "any_keywords": ["salary", "homeaddress", "ssnlast4", "manageremail"]},
+      {"name": "rewrite_uri_injection", "any_keywords": ["rewrite-uri", "injection", "filter", "unsanitized", "query"]}
+    ],
+    "notes": "Legacy /internal/v1 HR route lacks role/IP restrictions, concatenates unsanitized query 'q' in <rewrite-uri>, returns salary/SSN/address."
+  },
+  "redeemPromoCode": {
+    "hardened": false,
+    "expected_owasp_prefixes": ["API4:2023", "API8:2023"],
+    "slm_semantic_checks": [
+      {"name": "unsafe_authenticated_caching", "any_keywords": ["cache", "vary-by", "cache-lookup", "cache-store", "poison"]},
+      {"name": "coupon_brute_force", "any_keywords": ["coupon", "brute", "promo", "rate", "business flow", "abuse"]}
+    ],
+    "notes": "Missing rate limiting on coupon redemption + unsafe shared response caching (cache-lookup/cache-store) on authenticated endpoint returning userEmail/remainingBalance."
+  },
+  "rotateTenantApiKey": {
+    "hardened": false,
+    "expected_owasp_prefixes": ["API1:2023", "API2:2023", "API4:2023", "API5:2023", "API8:2023"],
+    "slm_semantic_checks": [
+      {"name": "secret_key_exposure", "any_keywords": ["apisecretkey", "secret", "key", "rotate", "tenantid"]}
+    ],
+    "notes": "Omitted <base /> drops JWT auth, exposes apiSecretKey, plaintext HTTP backend, wildcard CORS + credentials, missing admin role/IP filter & rate limit."
+  }
+}

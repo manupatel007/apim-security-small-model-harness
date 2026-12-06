@@ -1,0 +1,10 @@
+<policies>
+  <inbound>
+    <base />
+    <validate-parameters specified-parameter-action="prevent" unspecified-parameter-action="ignore" errors-variable-name="valErr" />
+    <rewrite-uri template='@("/v2/catalog?category=" + System.Uri.EscapeDataString(context.Request.Url.Query.GetValueOrDefault("category", "")))' />
+  </inbound>
+  <backend><base /></backend>
+  <outbound><base /></outbound>
+  <on-error><base /></on-error>
+</policies>

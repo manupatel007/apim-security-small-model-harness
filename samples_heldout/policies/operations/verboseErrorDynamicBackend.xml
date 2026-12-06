@@ -1,0 +1,15 @@
+<policies>
+  <inbound>
+    <base />
+    <validate-content unspecified-content-type-action="prevent" max-size="16384" size-exceeded-action="prevent" errors-variable-name="valErr" />
+    <set-backend-service base-url='@(context.Request.Headers.GetValueOrDefault("X-Upstream-Host", "https://fallback.contoso.internal"))' />
+  </inbound>
+  <backend><base /></backend>
+  <outbound><base /></outbound>
+  <on-error>
+    <return-response>
+      <set-status code="500" reason="Gateway Error" />
+      <set-body>@(context.LastError.Message)</set-body>
+    </return-response>
+  </on-error>
+</policies>

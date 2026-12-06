@@ -1,0 +1,21 @@
+<policies>
+  <inbound>
+    <set-header name="X-Correlation-Id" exists-action="skip">
+      <value>@(context.RequestId.ToString())</value>
+    </set-header>
+  </inbound>
+  <backend>
+    <forward-request />
+  </backend>
+  <outbound>
+    <set-header name="X-Content-Type-Options" exists-action="override">
+      <value>nosniff</value>
+    </set-header>
+  </outbound>
+  <on-error>
+    <return-response>
+      <set-status code="500" reason="Internal Server Error" />
+      <set-body>@(context.LastError.Message)</set-body>
+    </return-response>
+  </on-error>
+</policies>

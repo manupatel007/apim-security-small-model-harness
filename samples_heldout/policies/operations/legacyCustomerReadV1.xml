@@ -1,0 +1,8 @@
+<policies>
+  <inbound>
+    <set-backend-service base-url="https://legacy-crm.contoso.internal" />
+  </inbound>
+  <backend><base /></backend>
+  <outbound><base /></outbound>
+  <on-error><base /></on-error>
+</policies>

@@ -1,0 +1,15 @@
+<policies>
+  <inbound>
+    <base />
+    <set-backend-service base-url="@(context.Request.Headers.GetValueOrDefault(&quot;X-Target-Url&quot;, &quot;https://hooks.contoso.net&quot;))" />
+  </inbound>
+  <backend>
+    <base />
+  </backend>
+  <outbound>
+    <base />
+  </outbound>
+  <on-error>
+    <base />
+  </on-error>
+</policies>

@@ -1,0 +1,18 @@
+<policies>
+  <inbound>
+    <set-backend-service base-url="https://banking-core.internal.contoso.net/health" />
+  </inbound>
+  <backend>
+    <base />
+  </backend>
+  <outbound>
+    <base />
+    <set-header name="X-Powered-By" exists-action="delete" />
+  </outbound>
+  <on-error>
+    <return-response>
+      <set-status code="503" reason="Service Unavailable" />
+      <set-body>{"status":"unhealthy"}</set-body>
+    </return-response>
+  </on-error>
+</policies>

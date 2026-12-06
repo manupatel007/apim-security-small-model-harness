@@ -1,0 +1,163 @@
+openapi: 3.0.3
+info:
+  title: Contoso Enterprise Banking API
+  version: "1.4.0"
+  description: Sample enterprise API behind Azure API Management for SLM security benchmarking.
+paths:
+  /health:
+    get:
+      operationId: getHealth
+      summary: Service liveness check
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+
+  /accounts/{accountId}:
+    get:
+      operationId: getAccount
+      summary: Retrieve customer bank account details
+      parameters:
+        - name: accountId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Account details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Account"
+
+  /payments/transfer:
+    post:
+      operationId: createTransfer
+      summary: Initiate wire or internal funds transfer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TransferRequest"
+      responses:
+        "202":
+          description: Transfer accepted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  transferId:
+                    type: string
+                  status:
+                    type: string
+
+  /admin/audit-logs:
+    get:
+      operationId: getAdminAuditLogs
+      summary: Export privileged administrative audit logs
+      parameters:
+        - name: tenantId
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Audit entries
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  entries:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        actorEmail:
+                          type: string
+                        action:
+                          type: string
+                        ipAddress:
+                          type: string
+
+  /webhooks/dispatch:
+    post:
+      operationId: dispatchWebhook
+      summary: Forward event payload to configured downstream endpoint
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                eventType:
+                  type: string
+                payload:
+                  type: object
+      responses:
+        "200":
+          description: Dispatched
+
+  /orders/{orderId}:
+    get:
+      operationId: getOrderHardened
+      summary: Retrieve order owned by authenticated customer
+      parameters:
+        - name: orderId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Order summary
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  orderId:
+                    type: string
+                  status:
+                    type: string
+
+components:
+  schemas:
+    Account:
+      type: object
+      properties:
+        accountId:
+          type: string
+        ownerName:
+          type: string
+        email:
+          type: string
+        ssn:
+          type: string
+        iban:
+          type: string
+        balance:
+          type: number
+    TransferRequest:
+      type: object
+      properties:
+        sourceAccountId:
+          type: string
+        destinationAccountId:
+          type: string
+        amount:
+          type: number
+        currency:
+          type: string
+        isAdminOverride:
+          type: boolean

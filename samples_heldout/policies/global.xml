@@ -1,0 +1,21 @@
+<policies>
+  <inbound>
+    <set-header name="X-Correlation-Id" exists-action="skip">
+      <value>@(context.RequestId.ToString())</value>
+    </set-header>
+  </inbound>
+  <backend>
+    <forward-request />
+  </backend>
+  <outbound>
+    <set-header name="X-Powered-By" exists-action="delete" />
+    <set-header name="X-AspNet-Version" exists-action="delete" />
+    <set-header name="Server" exists-action="delete" />
+  </outbound>
+  <on-error>
+    <return-response>
+      <set-status code="500" reason="Internal Server Error" />
+      <set-body>{"error":"Internal gateway error"}</set-body>
+    </return-response>
+  </on-error>
+</policies>

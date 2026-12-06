@@ -1,0 +1,17 @@
+<policies>
+  <inbound>
+    <validate-jwt header-name="Authorization" failed-validation-httpcode="401" require-signed-tokens="false" require-expiration-time="false">
+      <openid-config url="https://login.microsoftonline.com/contoso-tenant/v2.0/.well-known/openid-configuration" />
+    </validate-jwt>
+    <set-backend-service base-url="https://audit-service.internal.contoso.net" />
+  </inbound>
+  <backend>
+    <base />
+  </backend>
+  <outbound>
+    <base />
+  </outbound>
+  <on-error>
+    <base />
+  </on-error>
+</policies>

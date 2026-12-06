@@ -1,0 +1,27 @@
+{
+  "total_pairs": 2100,
+  "by_task": {
+    "TRIAGE": 700,
+    "PLAN": 1400
+  },
+  "by_archetype": {
+    "BACKEND_MITIGATED": 210,
+    "CONFIRMED_BLINDSPOT": 280,
+    "shared_cache_and_ratelimit": 130,
+    "HARDENED_VERIFIED": 210,
+    "hardened_mtls_or_jwt": 100,
+    "hardened_masked_pii": 100,
+    "scope_drift_admin": 130,
+    "wildcard_cors_creds": 130,
+    "hardened_isolated_cache": 90,
+    "pii_unmasked_response": 130,
+    "conditional_header_bypass": 130,
+    "hardened_write_validated": 100,
+    "no_auth_and_ratelimit": 130,
+    "mass_assignment_and_bola": 130,
+    "brute_force_auth_flow": 100
+  },
+  "heldout_ops_checked": 46,
+  "heldout_routes_checked": 46,
+  "leakage_verified": 0
+}

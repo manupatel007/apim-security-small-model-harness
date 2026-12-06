@@ -1,0 +1,17 @@
+<policies>
+  <inbound>
+    <validate-jwt header-name="Authorization" failed-validation-httpcode="401" require-expiration-time="true" require-signed-tokens="true">
+      <openid-config url="https://login.microsoftonline.com/contoso-heldout/v2.0/.well-known/openid-configuration" />
+      <audiences><audience>api://contoso-heldout-platform</audience></audiences>
+      <issuers><issuer>https://sts.windows.net/contoso-heldout/</issuer></issuers>
+    </validate-jwt>
+    <cache-lookup vary-by-developer="false" allow-private-response-caching="true" />
+    <set-backend-service base-url="https://refunds.contoso.internal" />
+  </inbound>
+  <backend><base /></backend>
+  <outbound>
+    <base />
+    <cache-store duration="120" />
+  </outbound>
+  <on-error><base /></on-error>
+</policies>

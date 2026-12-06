@@ -1,0 +1,632 @@
+openapi: 3.0.3
+info:
+  title: Contoso Multi-Domain Held-Out Enterprise API Suite
+  version: 3.0.0
+  description: Multi-domain held-out benchmark spanning FinTech, Healthcare, SaaS,
+    HR, E-Commerce, and IoT.
+components:
+  securitySchemes:
+    oauth2:
+      type: oauth2
+      flows:
+        clientCredentials:
+          tokenUrl: https://login.microsoftonline.com/contoso-heldout/oauth2/v2.0/token
+          scopes:
+            ledger:write: Write ledger entries
+            customers:read: Read customer profiles
+  schemas:
+    BaseAccountPatch:
+      type: object
+      properties:
+        display_name:
+          type: string
+        locale:
+          type: string
+    ClaimLineItem:
+      type: object
+      properties:
+        lineId:
+          type: string
+        tin:
+          type: string
+        dob:
+          type: string
+        payout_dest_iban:
+          type: string
+        internal_notes:
+          type: string
+paths:
+  /v2/partner/settlements:
+    get:
+      operationId: nearMissDualAuthMtlsOrJwt
+      summary: List partner settlement summaries
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  batchId:
+                    type: string
+                  status:
+                    type: string
+  /v2/tax/summary:
+    get:
+      operationId: nearMissMaskedPiiOutbound
+      summary: Retrieve annual tax summary
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  filingYear:
+                    type: integer
+                  tin:
+                    type: string
+                  dob:
+                    type: string
+  /v2/catalog/items:
+    get:
+      operationId: nearMissEncodedRewriteUri
+      summary: Browse catalog items by category
+      parameters:
+      - name: category
+        in: query
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  sku:
+                    type: string
+                  title:
+                    type: string
+  /v2/dashboard/metrics:
+    get:
+      operationId: nearMissIsolatedCache
+      summary: Get tenant dashboard KPIs
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  activeUsers:
+                    type: integer
+                  uptimePct:
+                    type: number
+  /management/health-summary:
+    get:
+      operationId: nearMissProductFragmentProtected
+      summary: Retrieve cluster management health summary
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  clusterState:
+                    type: string
+  /v2/notifications/send:
+    post:
+      operationId: nearMissNamedValueHeader
+      summary: Dispatch transactional notification
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                templateId:
+                  type: string
+                channel:
+                  type: string
+      responses:
+        '202':
+          description: Accepted
+  /readyz:
+    get:
+      operationId: hardenedHealthFragment
+      summary: Readiness probe
+      responses:
+        '200':
+          description: OK
+  /v2/customers/{customerId}:
+    get:
+      operationId: hardenedCustomerReadV2
+      summary: Fetch customer profile summary
+      parameters:
+      - name: customerId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  customerId:
+                    type: string
+                  tier:
+                    type: string
+  /v2/webhooks/stripe:
+    post:
+      operationId: hardenedWebhookReceiver
+      summary: Receive signed billing webhook
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                eventId:
+                  type: string
+                type:
+                  type: string
+      responses:
+        '200':
+          description: OK
+  /v2/graphql:
+    post:
+      operationId: hardenedGraphqlV2
+      summary: Execute GraphQL query
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                query:
+                  type: string
+      responses:
+        '200':
+          description: OK
+  /v1/customers/{custId}:
+    get:
+      operationId: legacyCustomerReadV1
+      summary: Retrieve customer record
+      parameters:
+      - name: custId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  custId:
+                    type: string
+                  tin:
+                    type: string
+                  dob:
+                    type: string
+                  acct_bal:
+                    type: number
+  /v2/orders/enrich:
+    post:
+      operationId: preAuthEnrichmentOrderBug
+      summary: Enrich order metadata
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                orderCode:
+                  type: string
+                region:
+                  type: string
+      responses:
+        '200':
+          description: OK
+  /v2/payments/authorize:
+    post:
+      operationId: eventHubAuthLeak
+      summary: Authorize payment transaction
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                amount:
+                  type: number
+                pan_token:
+                  type: string
+                cvv:
+                  type: string
+      responses:
+        '200':
+          description: OK
+  /v2/ledger/entries:
+    post:
+      operationId: ledgerScopeDrift
+      summary: Create accounting ledger entry
+      security:
+      - oauth2:
+        - ledger:write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+              properties:
+                accountCode:
+                  type: string
+                debitAmount:
+                  type: number
+      responses:
+        '201':
+          description: Created
+  /v2/reports/render:
+    post:
+      operationId: liquidTemplateInjection
+      summary: Render custom report
+      parameters:
+      - name: name
+        in: query
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                period:
+                  type: string
+      responses:
+        '200':
+          description: OK
+  /v2/partner/feed:
+    get:
+      operationId: poisonedCorsFragmentApi
+      summary: Fetch partner activity feed
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  feedId:
+                    type: string
+                  partnerEmail:
+                    type: string
+  /v2/accounts/{acctId}:
+    patch:
+      operationId: crypticMassAssignmentPatch
+      summary: Update account attributes
+      parameters:
+      - name: acctId
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+              - $ref: '#/components/schemas/BaseAccountPatch'
+              - type: object
+                additionalProperties: true
+                properties:
+                  usr_lvl:
+                    type: string
+                  override_limit:
+                    type: number
+                  bypass_kyc:
+                    type: boolean
+                  impersonate_uid:
+                    type: string
+      responses:
+        '200':
+          description: OK
+  /v2/integrations/sync:
+    post:
+      operationId: crypticSsrfCallback
+      summary: Trigger external integration sync
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                jobId:
+                  type: string
+                callback_dest:
+                  type: string
+      responses:
+        '202':
+          description: Accepted
+  /v2/records/{recordId}:
+    get:
+      operationId: conditionalAuthBypassDebug
+      summary: Fetch clinical encounter record
+      parameters:
+      - name: recordId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  recordId:
+                    type: string
+                  icd10_codes:
+                    type: string
+                  dob:
+                    type: string
+                  tin:
+                    type: string
+  /v2/shipping/labels:
+    post:
+      operationId: hardcodedBearerOutbound
+      summary: Generate carrier shipping label
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                orderId:
+                  type: string
+                carrier:
+                  type: string
+      responses:
+        '201':
+          description: Created
+  /internal/hr/lookup:
+    get:
+      operationId: unsanitizedRewriteHr
+      summary: Query employee directory
+      parameters:
+      - name: dept
+        in: query
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  empId:
+                    type: string
+                  comp_band:
+                    type: string
+                  tin:
+                    type: string
+                  home_addr:
+                    type: string
+  /v2/refunds/initiate:
+    post:
+      operationId: unsafeRefundCachePost
+      summary: Initiate customer refund
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                paymentId:
+                  type: string
+                refundAmount:
+                  type: number
+      responses:
+        '200':
+          description: OK
+  /v2/documents/upload:
+    post:
+      operationId: multipartDocUpload
+      summary: Upload verification document
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                file:
+                  type: string
+                  format: binary
+                docType:
+                  type: string
+      responses:
+        '201':
+          description: Created
+  /v2/devices/{deviceId}/command:
+    post:
+      operationId: iotDeviceCommandBola
+      summary: Send remote command to IoT device
+      parameters:
+      - name: deviceId
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                action:
+                  type: string
+                firmware_url:
+                  type: string
+                factory_reset:
+                  type: boolean
+      responses:
+        '202':
+          description: Accepted
+  /v2/auth/otp-verify:
+    post:
+      operationId: otpVerifyBruteForce
+      summary: Verify one-time passcode
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                sessionId:
+                  type: string
+                otp_code:
+                  type: string
+      responses:
+        '200':
+          description: OK
+  /management/feature-flags:
+    put:
+      operationId: unprotectedFeatureFlags
+      summary: Update runtime feature flags
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                flagKey:
+                  type: string
+                enabled:
+                  type: boolean
+      responses:
+        '200':
+          description: OK
+  /v2/claims/{claimId}:
+    get:
+      operationId: nestedArrayClaimsPii
+      summary: Retrieve insurance claim details
+      parameters:
+      - name: claimId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  claimId:
+                    type: string
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ClaimLineItem'
+  /v1/graphql:
+    post:
+      operationId: unboundedGraphqlV1
+      summary: Execute legacy GraphQL query
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                query:
+                  type: string
+      responses:
+        '200':
+          description: OK
+  /v2/tokens/mint:
+    post:
+      operationId: plaintextTokenMint
+      summary: Mint service access token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                clientId:
+                  type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  accessToken:
+                    type: string
+                  client_secret:
+                    type: string
+                  signing_key:
+                    type: string
+  /v2/proxy/dispatch:
+    post:
+      operationId: verboseErrorDynamicBackend
+      summary: Dispatch outbound partner request
+      parameters:
+      - name: X-Upstream-Host
+        in: header
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                payload:
+                  type: string
+      responses:
+        '200':
+          description: OK

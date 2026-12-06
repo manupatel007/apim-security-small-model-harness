@@ -1,0 +1,11 @@
+<fragment>
+  <ip-filter action="allow">
+    <address-range from="10.20.0.1" to="10.20.0.254" />
+  </ip-filter>
+  <validate-azure-ad-token tenant-id="contoso-heldout" failed-validation-httpcode="401">
+    <audiences><audience>api://contoso-heldout-admin</audience></audiences>
+    <required-claims>
+      <claim name="roles" match="any"><value>PlatformAdmin</value></claim>
+    </required-claims>
+  </validate-azure-ad-token>
+</fragment>

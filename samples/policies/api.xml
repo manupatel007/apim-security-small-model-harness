@@ -1,0 +1,24 @@
+<policies>
+  <inbound>
+    <base />
+    <validate-jwt header-name="Authorization" failed-validation-httpcode="401" require-expiration-time="true" require-signed-tokens="true">
+      <openid-config url="https://login.microsoftonline.com/contoso-tenant/v2.0/.well-known/openid-configuration" />
+      <audiences>
+        <audience>api://contoso-banking-api</audience>
+      </audiences>
+      <issuers>
+        <issuer>https://sts.windows.net/contoso-tenant/</issuer>
+      </issuers>
+    </validate-jwt>
+    <set-backend-service base-url="https://banking-core.internal.contoso.net" />
+  </inbound>
+  <backend>
+    <base />
+  </backend>
+  <outbound>
+    <base />
+  </outbound>
+  <on-error>
+    <base />
+  </on-error>
+</policies>

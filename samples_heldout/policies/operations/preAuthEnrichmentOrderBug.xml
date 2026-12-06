@@ -1,0 +1,12 @@
+<policies>
+  <inbound>
+    <send-request mode="new" response-variable-name="enrichResp" timeout="5">
+      <set-url>https://enrichment.contoso.internal/lookup</set-url>
+      <set-method>GET</set-method>
+    </send-request>
+    <base />
+  </inbound>
+  <backend><base /></backend>
+  <outbound><base /></outbound>
+  <on-error><base /></on-error>
+</policies>

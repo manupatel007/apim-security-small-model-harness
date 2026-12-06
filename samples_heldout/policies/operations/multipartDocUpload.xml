@@ -1,0 +1,13 @@
+<policies>
+  <inbound>
+    <validate-jwt header-name="Authorization" failed-validation-httpcode="401" require-expiration-time="true" require-signed-tokens="true">
+      <openid-config url="https://login.microsoftonline.com/contoso-heldout/v2.0/.well-known/openid-configuration" />
+      <audiences><audience>api://contoso-heldout-platform</audience></audiences>
+      <issuers><issuer>https://sts.windows.net/contoso-heldout/</issuer></issuers>
+    </validate-jwt>
+    <set-backend-service base-url="https://docs.contoso.internal" />
+  </inbound>
+  <backend><base /></backend>
+  <outbound><base /></outbound>
+  <on-error><base /></on-error>
+</policies>

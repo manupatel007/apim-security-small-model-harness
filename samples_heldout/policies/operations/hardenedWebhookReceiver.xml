@@ -1,0 +1,20 @@
+<policies>
+  <inbound>
+    <rate-limit-by-key calls="30" renewal-period="60" counter-key="@(context.Request.IpAddress)" />
+    <validate-content unspecified-content-type-action="prevent" max-size="32768" size-exceeded-action="prevent" errors-variable-name="valErr" />
+    <choose>
+      <when condition='@{
+        var sig = context.Request.Headers.GetValueOrDefault("X-Stripe-Signature", "");
+        using var hmac = new System.Security.Cryptography.HMACSHA256(System.Text.Encoding.UTF8.GetBytes("{{StripeWebhookSecret}}"));
+        var expected = Convert.ToBase64String(hmac.ComputeHash(System.Text.Encoding.UTF8.GetBytes(context.Request.Body.As&lt;string&gt;(preserveContent: true))));
+        return sig != expected;
+      }'>
+        <return-response><set-status code="401" reason="Invalid Signature" /></return-response>
+      </when>
+    </choose>
+    <set-backend-service base-url="https://webhooks.contoso.internal" />
+  </inbound>
+  <backend><base /></backend>
+  <outbound><base /></outbound>
+  <on-error><base /></on-error>
+</policies>

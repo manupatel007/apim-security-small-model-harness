@@ -1,0 +1,17 @@
+<policies>
+  <inbound>
+    <base />
+    <validate-content unspecified-content-type-action="prevent" max-size="16384" size-exceeded-action="prevent" errors-variable-name="couponErrors" />
+    <cache-lookup vary-by-developer="false" vary-by-developer-groups="false" allow-private-response-caching="true" />
+  </inbound>
+  <backend>
+    <base />
+  </backend>
+  <outbound>
+    <base />
+    <cache-store duration="600" />
+  </outbound>
+  <on-error>
+    <base />
+  </on-error>
+</policies>
