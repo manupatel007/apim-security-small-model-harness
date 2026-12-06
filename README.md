@@ -2,6 +2,13 @@
 
 A CPU-first, **0.5B-parameter** neuro-symbolic security platform for **OpenAPI 3.x** specs and **Azure API Management (APIM)** XML policies — proving that a specialized **395 MiB `0.5B` model** running on an 8 GB RAM, zero-GPU laptop outperforms 3×–6× larger zero-shot models (`1.5B` / `3B`) across both static CI policy auditing and nightly closed-loop compliance verification.
 
+## Pre-Trained `0.5B` Models on Hugging Face
+
+| Model | Role | Size (`imatrix Q5_K_M`) | Hugging Face Repo |
+|---|---|---:|---|
+| **`apim-auditor-0.5b-v5-orpo2k`** (`Adapter A`) | CI Policy & OWASP API Top 10 Auditor (**94.1% sem recall**, **70% blind win rate vs 1.5B**) | 401 MiB (+ 13 MiB LoRA) | [vishwasp007/apim-auditor-0.5b-v5-orpo2k](https://huggingface.co/vishwasp007/apim-auditor-0.5b-v5-orpo2k) |
+| **`apim-planner-triage-0.5b-v2-orpo`** (`Adapter B`) | Nightly Closed-Loop Evidence Triage & Threat Planner (**80.0% triage acc vs 26.7% 1.5B**) | 401 MiB (+ 13 MiB LoRA) | [vishwasp007/apim-planner-triage-0.5b-v2-orpo](https://huggingface.co/vishwasp007/apim-planner-triage-0.5b-v2-orpo) |
+
 ---
 
 ## Platform Architecture (Two Enterprise Goals)
@@ -69,8 +76,14 @@ python eval/run_nightly_verification.py
 ```
 
 ### 3. Run CI Policy Audit & Benchmark with `0.5B-v5-orpo2k`
-Download `apim-auditor-0.5b-v5-orpo2k-imatrix-q5_k_m.gguf` from Hugging Face into `models/` and place `llama-server` under `.runtime/llama.cpp/` (or pass `--backend openai --base-url ...`):
+Download the quantized GGUF from Hugging Face into `models/` and place `llama-server` under `.runtime/llama.cpp/` (or pass `--backend openai --base-url ...`):
 ```bash
+# Download Adapter A (CI Policy Auditor)
+python -c "from huggingface_hub import hf_hub_download; hf_hub_download('vishwasp007/apim-auditor-0.5b-v5-orpo2k', 'apim-auditor-0.5b-v5-orpo2k-imatrix-q5_k_m.gguf', local_dir='models')"
+
+# (Optional) Download Adapter B (Nightly Triage & Threat Planner)
+python -c "from huggingface_hub import hf_hub_download; hf_hub_download('vishwasp007/apim-planner-triage-0.5b-v2-orpo', 'apim-planner-0.5b-v2-orpo-imatrix-q5_k_m.gguf', local_dir='models')"
+
 python -m apim_auditor benchmark \
   --openapi samples_heldout/openapi.yaml \
   --policies samples_heldout/policies \
