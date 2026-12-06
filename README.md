@@ -6,8 +6,10 @@ A CPU-first, **0.5B-parameter** neuro-symbolic security platform for **OpenAPI 3
 
 | Model | Role | Size (`imatrix Q5_K_M`) | Hugging Face Repo |
 |---|---|---:|---|
-| **`apim-auditor-0.5b-v5-orpo2k`** (`Adapter A`) | CI Policy & OWASP API Top 10 Auditor (**94.1% sem recall**, **70% blind win rate vs 1.5B**) | 401 MiB (+ 13 MiB LoRA) | [vishwasp007/apim-auditor-0.5b-v5-orpo2k](https://huggingface.co/vishwasp007/apim-auditor-0.5b-v5-orpo2k) |
-| **`apim-planner-triage-0.5b-v2-orpo`** (`Adapter B`) | Nightly Closed-Loop Evidence Triage & Threat Planner (**80.0% triage acc vs 26.7% 1.5B**) | 401 MiB (+ 13 MiB LoRA) | [vishwasp007/apim-planner-triage-0.5b-v2-orpo](https://huggingface.co/vishwasp007/apim-planner-triage-0.5b-v2-orpo) |
+| **`apim-auditor-0.5b-v5-orpo2k`** *(CI Gate Winner)* | CI Policy & OWASP API Top 10 Auditor (**94.1% sem recall**, **0.0% hardened FP**, **70% blind win rate vs 1.5B**) | 401 MiB (+ 13 MiB LoRA) | [vishwasp007/apim-auditor-0.5b-v5-orpo2k](https://huggingface.co/vishwasp007/apim-auditor-0.5b-v5-orpo2k) |
+| **`apim-planner-triage-0.5b-v3-orpo-full`** *(Nightly Winner)* | Warm-Started Full-2K Nightly Threat Planner & Closed-Loop Triage (**86.7% triage acc**, **73.8% STRIDE**, **21 live blindspots**) | 420 MB | [vishwasp007/apim-planner-triage-0.5b-v3-orpo-full](https://huggingface.co/vishwasp007/apim-planner-triage-0.5b-v3-orpo-full) |
+| `apim-planner-triage-0.5b-v2-orpo` *(High-Spec Triage)* | High-Specificity CPU Adapter B (**90% hardened spec**, **80.0% triage acc**) | 401 MiB (+ 13 MiB LoRA) | [vishwasp007/apim-planner-triage-0.5b-v2-orpo](https://huggingface.co/vishwasp007/apim-planner-triage-0.5b-v2-orpo) |
+| `apim-auditor-0.5b-v6-orpo2k-full` *(Max-Recall Research)* | Full 2K GPU Auditor (**95.2% / 100% OWASP**, **90.9% enterprise sem** — beats 3B recall; higher FP tradeoff, see `CONCLUSIONS.md` §10) | 420 MB (+ LoRA) | [vishwasp007/apim-auditor-0.5b-v6-orpo2k-full](https://huggingface.co/vishwasp007/apim-auditor-0.5b-v6-orpo2k-full) |
 
 ---
 
@@ -53,11 +55,12 @@ Evaluated blindly by Google **`Gemma-2-2B-it`** (different model family to elimi
 - **Phase-1 Deterministic Verification Dry Run (`eval/run_nightly_verification.py`):** 35 compliance checks executed → **21 confirmed blindspots**, **1 backend-mitigated** (`iotDeviceCommandBola`), **13 hardened verified**, **0/10 hardened FPs**.
 - **Phase-2 `0.5B-AdapterB-v2-ORPO` Closed-Loop Triage Benchmark (`eval/benchmark_planner_triage.py`):**
 
-| Model | Size | Hardened Specificity (10) | Live Blindspots Found | Closed-Loop Triage Acc (15) | Avg Plan Lat |
-|---|---:|---:|---:|---:|---:|
-| **`0.5B-AdapterB-v2-ORPO`** | **401 MiB** | **9/10 (90.0%)** | **14** | **12/15 (80.0%)** | **6.63s** |
-| `Qwen0.5B-ZeroShot` | 469 MiB | 8/10 (80.0%) | 11 | 7/15 (46.7%) | 7.84s |
-| `Qwen1.5B-ZeroShot` | 1,065 MiB | 10/10 (100.0%) | 3 | 4/15 (26.7%) | 9.44s |
+| Model | Size | Intent F1 | STRIDE Acc | Hardened Specificity (10) | Live Blindspots Found | Closed-Loop Triage Acc (15) | Avg Plan Lat |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| **`0.5B-AdapterB-v3-ORPO-Full` (Kaggle 2K)** | **420 MB** | **40.7%** | **73.8%** | 6/10 (60.0%) | **21** | **13/15 (86.7%)** | 12.93s |
+| **`0.5B-AdapterB-v2-ORPO` (CPU 105)** | **401 MiB** | 15.0% | 28.6% | **9/10 (90.0%)** | 14 | 12/15 (80.0%) | **6.63s** |
+| `Qwen0.5B-ZeroShot` | 469 MiB | 13.8% | 0.0% | 8/10 (80.0%) | 11 | 7/15 (46.7%) | 7.84s |
+| `Qwen1.5B-ZeroShot` | 1,065 MiB | 6.9% | 0.0% | 10/10 (100.0%) | 3 | 4/15 (26.7%) | 9.44s |
 
 ---
 
